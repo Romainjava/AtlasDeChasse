@@ -1,5 +1,5 @@
 -- Atlas de chasse · the window: pet card and ranks on the left, the beasts that
--- teach the chosen rank in the middle, the selected beast and its map on the
+-- teach the chosen rank in the middle, the selected beast's stats card on the
 -- right. Every coloured region takes its colour from the active theme, so a
 -- theme switch repaints the open window through one function (UI.Paint).
 local addonName, ns = ...
@@ -24,13 +24,22 @@ local TAB_H = 33
 local CHIPS_H = 36
 local CHIP_H = 22
 local TABLE_HEAD_H = 26
-local DETAIL_W = 200
 local ROW_H = 21
 local GROUP_HEAD_H = 22
 local GROUP_GAP = 8
 local BEAST_ROW_H = 24
 local BEAST_MAX = 24
 local TABLE_W = 364
+-- The name column of the beast table, and the pill a fast beast adds after it.
+local BEAST_NAME_W = 164
+local SPEED_PILL_H = 14
+-- The detail panel holds a stats card between the table and the window edge.
+local DETAIL_W = W - SIDEBAR_W - TABLE_W - 26
+local BADGE_H = 15
+local BADGE_GAP = 6
+local SPEED_BAR_H = 5
+local STAT_BOX_H = 32
+local STAT_BOX_GAP = 6
 local MAP_W, MAP_H = 200, 133
 local BUTTON_H = 24
 
@@ -113,6 +122,25 @@ local HERE_SECTIONS = {
 	{ key = "done", label = "Already learned here", max = HERE_DONE_MAX },
 }
 
+-- What a family is good at and what it eats: the data's keys (role, diet), in
+-- the client's language.
+local ROLES = {
+	offense = L["Offensive"],
+	defense = L["Defensive"],
+	general = L["General"],
+}
+local DIET = {
+	meat = L["Meat"],
+	fish = L["Fish"],
+	cheese = L["Cheese"],
+	bread = L["Bread"],
+	fungus = L["Fungus"],
+	fruit = L["Fruit"],
+}
+-- The family modifiers the stats card reads, and the heading each one gets.
+local STAT_FIELDS = { "dmg", "armor", "health" }
+local STAT_LABELS = { L["Damage"], L["Armor"], L["Health"] }
+
 -- Where a fact comes from, as the window words it: the pill says where, the
 -- meaning is the line the legend and the detail panel put next to it.
 local SOURCES = {
@@ -136,7 +164,8 @@ local gearButton, closeButton
 local headName, headLevel, headZone
 local scroll, scrollChild, scrollOffset, tableEmpty
 local detailName, detailZone, detailHint, detailSource
-local detailMap
+local detailBadges, detailSpeed, detailTrait, detailStats, detailDiet
+local detailStatBoxes = {}
 local waypointButton, mapButton
 local themeMenu, themeRowList
 local chipLine
@@ -336,8 +365,59 @@ local function PaintSourcePill(holder)
 	if holder.meaning then SetTextColor(holder.meaning, "muted") end
 end
 
--- A small zone map (the detail panel's, the hidden pet page's): the zone art,
--- a pin, and a hint in place of the art when the client gives none.
+-- A value that is no secret, or nothing when it is: a secret can be neither
+-- compared nor shown.
+local function Readable(value)
+	if value == nil or (issecretvalue and issecretvalue(value)) then return nil end
+	return value
+end
+
+-- The client's name for a spell, in the client's language.
+local function SpellName(spellID)
+	if type(spellID) ~= "number" then return nil end
+	local name
+	if C_Spell and C_Spell.GetSpellName then
+		local ok, value = pcall(C_Spell.GetSpellName, spellID)
+		name = ok and Readable(value) or nil
+	end
+	if type(name) ~= "string" and type(GetSpellInfo) == "function" then
+		local ok, value = pcall(GetSpellInfo, spellID)
+		name = ok and Readable(value) or nil
+	end
+	if type(name) == "string" and name ~= "" then return name end
+	return nil
+end
+
+-- "1,3 s": French, German and Spanish clients write a decimal comma.
+local function SpeedText(seconds)
+	if type(seconds) ~= "number" then return nil end
+	local text = string.format("%.1f s", seconds)
+	if ns.lang then text = text:gsub("%.", ",") end
+	return text
+end
+
+-- How much faster than the standard 2,0 s swing a beast attacks, in percent.
+local function SpeedBonus(seconds)
+	return math.floor((2 / seconds - 1) * 100 + 0.5)
+end
+
+-- The speed bar: full at 1,0 s, empty at the standard 2,0 s and slower.
+local function SpeedBarFill(seconds)
+	return math.max(0, math.min(1, (2 - seconds) / 1))
+end
+
+-- "+54 %", "−20 %", "0 %", with the tone it reads in: good, bad, or beside the
+-- point. The game font has no narrow minus: it gets a hyphen.
+local function SignedPercent(value)
+	if type(value) ~= "number" then return nil, nil end
+	if value == 0 then return "0 %", "muted" end
+	local sign, tone = "+", "ok"
+	if value < 0 then sign, tone = ns.fontReady and "−" or "-", "danger" end
+	return sign .. tostring(math.abs(value)) .. " %", tone
+end
+
+-- A small zone map for the hidden pet page: the zone art, a pin, and a hint in
+-- place of the art when the client gives none.
 local function NewMiniMap(parent)
 	local mini = { tiles = {}, pin = {} }
 	local holder = CreateFrame("Frame", nil, parent)
@@ -717,9 +797,16 @@ local function BuildMain()
 		rule:SetHeight(1)
 		row.name = row:CreateFontString(nil, "ARTWORK", Font("strong"))
 		row.name:SetPoint("LEFT", 16, 0)
-		row.name:SetWidth(164)
+		row.name:SetWidth(BEAST_NAME_W)
 		row.name:SetJustifyH("LEFT")
 		row.name:SetWordWrap(false)
+		-- The pill a fast beast shows right after its name.
+		row.speed = CreateFrame("Frame", nil, row)
+		row.speed:SetHeight(SPEED_PILL_H)
+		row.speed.pill = Pill(row.speed, "BACKGROUND")
+		row.speed.label = row.speed:CreateFontString(nil, "ARTWORK", Font("label"))
+		row.speed.label:SetPoint("CENTER", 0, 0)
+		row.speed:Hide()
 		row.level = row:CreateFontString(nil, "ARTWORK", Font("body"))
 		row.level:SetPoint("LEFT", 182, 0)
 		row.level:SetWidth(40)
@@ -743,7 +830,7 @@ local function BuildMain()
 	tableEmpty:SetWordWrap(true)
 	tableEmpty:Hide()
 
-	-- Detail panel: selected beast, its map and the waypoint buttons.
+	-- Detail panel: the selected beast as a stats card, then the two buttons.
 	local detailPanel = PaintedTexture(main, "BACKGROUND", "panel", nil, 1)
 	detailPanel:SetPoint("TOPLEFT", main, "TOPLEFT", TABLE_W, -tableTop)
 	detailPanel:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", 0, 0)
@@ -757,35 +844,104 @@ local function BuildMain()
 	detail:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", -12, 12)
 	frame.detail = detail
 
-	detailMap = NewMiniMap(detail)
-	detailMap.frame:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
-
 	detailName = PaintedText(detail, "name", "npc")
-	detailName:SetPoint("TOPLEFT", detailMap.frame, "BOTTOMLEFT", 0, -12)
-	detailName:SetWidth(MAP_W)
+	detailName:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
+	detailName:SetWidth(DETAIL_W)
 	detailName:SetJustifyH("LEFT")
 	detailZone = PaintedText(detail, "small", "place")
 	detailZone:SetPoint("TOPLEFT", detailName, "BOTTOMLEFT", 0, -4)
-	detailZone:SetWidth(MAP_W)
+	detailZone:SetWidth(DETAIL_W)
 	detailZone:SetJustifyH("LEFT")
 	detailZone:SetWordWrap(true)
-	-- Where the panel's fact comes from; Render moves the hint under it.
+
+	-- Badges: the beast's rarity, then the role its family plays.
+	detailBadges = CreateFrame("Frame", nil, detail)
+	detailBadges:SetHeight(BADGE_H)
+	for index = 1, 3 do
+		local badge = CreateFrame("Frame", nil, detailBadges)
+		badge:SetHeight(BADGE_H)
+		local background = PaintedTexture(badge, "BACKGROUND", "alt")
+		background:SetAllPoints()
+		badge.label = PaintedText(badge, "label", index < 3 and "accent" or "muted")
+		badge.label:SetPoint("CENTER", 0, 0)
+		badge:Hide()
+		detailBadges[index] = badge
+	end
+
+	-- Attack speed: the figure over a thin bar, then the trait behind it.
+	detailSpeed = CreateFrame("Frame", nil, detail)
+	detailSpeed:SetHeight(BADGE_H + 6 + SPEED_BAR_H)
+	detailSpeed.label = PaintedText(detailSpeed, "small", "muted")
+	detailSpeed.label:SetPoint("TOPLEFT", 0, 0)
+	detailSpeed.label:SetText(L["Attack speed"])
+	detailSpeed.value = detailSpeed:CreateFontString(nil, "ARTWORK", Font("strong"))
+	detailSpeed.value:SetPoint("TOPRIGHT", 0, 0)
+	detailSpeed.value:SetJustifyH("RIGHT")
+	local speedBar = PaintedTexture(detailSpeed, "BACKGROUND", "alt")
+	speedBar:SetPoint("BOTTOMLEFT", detailSpeed, "BOTTOMLEFT", 0, 0)
+	speedBar:SetPoint("BOTTOMRIGHT", detailSpeed, "BOTTOMRIGHT", 0, 0)
+	speedBar:SetHeight(SPEED_BAR_H)
+	detailSpeed.fill = PaintedTexture(detailSpeed, "BACKGROUND", "ok", nil, 1)
+	detailSpeed.fill:SetPoint("TOPLEFT", speedBar, "TOPLEFT", 0, 0)
+	detailSpeed.fill:SetPoint("BOTTOMLEFT", speedBar, "BOTTOMLEFT", 0, 0)
+	detailSpeed.fill:SetWidth(DETAIL_W)
+
+	detailTrait = CreateFrame("Frame", nil, detail)
+	detailTrait:SetHeight(BADGE_H)
+	detailTrait.label = PaintedText(detailTrait, "small", "muted")
+	detailTrait.label:SetPoint("LEFT", 0, 0)
+	detailTrait.label:SetText(L["Trait"])
+	detailTrait.value = PaintedText(detailTrait, "strong", "text")
+	detailTrait.value:SetPoint("RIGHT", 0, 0)
+	detailTrait.value:SetJustifyH("RIGHT")
+	detailTrait:Hide()
+
+	-- Damage, armour and health, each against a standard beast of the family.
+	detailStats = CreateFrame("Frame", nil, detail)
+	detailStats:SetHeight(STAT_BOX_H)
+	local boxW = math.floor((DETAIL_W - 2 * STAT_BOX_GAP) / 3)
+	for index = 1, 3 do
+		local box = CreateFrame("Frame", nil, detailStats)
+		box:SetSize(boxW, STAT_BOX_H)
+		local background = PaintedTexture(box, "BACKGROUND", "alt")
+		background:SetAllPoints()
+		box.label = PaintedText(box, "small", "muted")
+		box.label:SetPoint("TOP", 0, -5)
+		box.label:SetText(STAT_LABELS[index])
+		box.value = box:CreateFontString(nil, "ARTWORK", Font("strong"))
+		box.value:SetPoint("BOTTOM", 0, 6)
+		box:Hide()
+		detailStatBoxes[index] = box
+	end
+	detailStats:Hide()
+
+	detailDiet = CreateFrame("Frame", nil, detail)
+	detailDiet:SetHeight(BADGE_H)
+	detailDiet.label = PaintedText(detailDiet, "small", "muted")
+	detailDiet.label:SetPoint("LEFT", 0, 0)
+	detailDiet.label:SetText(L["Eats:"])
+	detailDiet.value = PaintedText(detailDiet, "strong", "text")
+	detailDiet.value:SetPoint("LEFT", detailDiet.label, "RIGHT", 4, 0)
+	detailDiet.value:SetPoint("RIGHT", detailDiet, "RIGHT", 0, 0)
+	detailDiet.value:SetJustifyH("LEFT")
+	detailDiet.value:SetWordWrap(false)
+	detailDiet:Hide()
+
+	-- Where the panel's fact comes from, then the line about the table's order.
 	detailSource = SourcePill(detail, true)
-	detailSource:SetPoint("TOPLEFT", detailZone, "BOTTOMLEFT", 0, -6)
 	-- the meaning shares the line, so it can never be wider than the panel
 	detailSource.meaning:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
 	detailHint = PaintedText(detail, "small", "muted")
-	detailHint:SetPoint("TOPLEFT", detailZone, "BOTTOMLEFT", 0, -8)
-	detailHint:SetWidth(MAP_W)
+	detailHint:SetWidth(DETAIL_W)
 	detailHint:SetJustifyH("LEFT")
 	detailHint:SetWordWrap(true)
 	detailHint:SetText(L["Other beasts are sorted by level."])
 
-	waypointButton = PillButton(detail, MAP_W, L["Arrow + pin"], true)
+	waypointButton = PillButton(detail, DETAIL_W, L["Arrow + pin"], true)
 	waypointButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, BUTTON_H + 8)
 	waypointButton:SetScript("OnClick", function() UI.PlaceWaypoint(ns.state and ns.state.beast) end)
 
-	mapButton = PillButton(detail, MAP_W, L["Show on map"], false)
+	mapButton = PillButton(detail, DETAIL_W, L["Show on map"], false)
 	mapButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 0)
 	mapButton:SetScript("OnClick", function() UI.OpenMap(ns.state and ns.state.beast) end)
 end
@@ -1210,7 +1366,7 @@ function UI.Paint()
 	end
 
 	-- Beast rows: the selected one is tinted, a beast above the player's level
-	-- is red.
+	-- is red, a fast one carries the speed pill.
 	local state = ns.state or {}
 	for _, row in ipairs(beastRows) do
 		local entry = row.entry
@@ -1220,7 +1376,15 @@ function UI.Paint()
 			SetTextColor(row.name, "npc")
 			SetTextColor(row.level, entry.high and "danger" or "dim")
 			SetTextColor(row.zone, "place")
+			SetPillColor(row.speed.pill, "ok", 0.16)
+			SetTextColor(row.speed.label, "ok")
 		end
+	end
+
+	-- Detail card: the tones it read off the selected beast's data.
+	SetTextColor(detailSpeed.value, detailSpeed.value.tone or "text")
+	for _, box in ipairs(detailStatBoxes) do
+		SetTextColor(box.value, box.value.tone or "muted")
 	end
 
 	-- Header tabs: the open one in full text over an accent underline.
@@ -1396,6 +1560,144 @@ local function SuffixOf(entry, learned)
 	return tostring(entry.rank)
 end
 
+-- The small pill a fast beast shows after its name: its swing speed, in the
+-- theme's good colour, and the name column shrinks to make it room.
+local function SetSpeedPill(row, atk)
+	local fast = type(atk) == "number" and atk > 0 and atk < 2
+	row.speed:SetShown(fast)
+	if not fast then
+		row.name:SetWidth(BEAST_NAME_W)
+		return
+	end
+	row.speed.label:SetText(SpeedText(atk))
+	row.speed:SetWidth(math.floor((row.speed.label:GetStringWidth() or 0) + 12))
+	row.name:SetWidth(BEAST_NAME_W - row.speed:GetWidth() - 6)
+	row.speed:ClearAllPoints()
+	row.speed:SetPoint("LEFT", row.name, "LEFT",
+		math.min(row.name:GetStringWidth() or 0, row.name:GetWidth() or 0) + 6, 0)
+end
+
+-- Stacks one block of the stats card under the one above it, wherever that one
+-- ended: a hidden block hands its room to the next.
+local function Stack(block, above, gap)
+	if block.above == above then return end
+	block.above = above
+	block:ClearAllPoints()
+	block:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -gap)
+end
+
+-- The stats card: what the selected beast is, how fast it swings, what its
+-- family gives and takes, and what it eats. A field the data lacks takes its
+-- row with it.
+local function RenderDetailCard(beast)
+	local record = beast.beast or {}
+	local familyId = record.family
+	local family = familyId and ns.families and ns.families[familyId] or nil
+	local atk = record.atk
+	local above = detailZone
+
+	detailName:SetText(beast.name)
+	local line = {}
+	local zone = beast.zoneName or ""
+	if beast.dungeon then zone = L["Dungeon"] .. " · " .. zone end
+	if zone ~= "" then line[#line + 1] = zone end
+	if beast.levelText then line[#line + 1] = beast.levelText end
+	if familyId then line[#line + 1] = ns.Pet.DisplayName(familyId) end
+	detailZone:SetText(table.concat(line, " · "))
+	-- A position the hunter found themselves is theirs, not the data's.
+	detailHint:SetText(beast.seenPosition and L["Position you saw"]
+		or L["Other beasts are sorted by level."])
+
+	-- Badges: the beast's rarity, then the role its family plays.
+	local badges = {}
+	if beast.rare then badges[#badges + 1] = L["Rare"] end
+	if beast.elite then badges[#badges + 1] = L["Elite"] end
+	if family and ROLES[family.role] then badges[#badges + 1] = ROLES[family.role] end
+	local x = 0
+	for index, badge in ipairs(detailBadges) do
+		local text = badges[index]
+		badge:SetShown(text ~= nil)
+		if text then
+			badge.label:SetText(text)
+			badge:SetWidth(math.floor((badge.label:GetStringWidth() or 0) + 14))
+			badge:ClearAllPoints()
+			badge:SetPoint("TOPLEFT", detailBadges, "TOPLEFT", x, 0)
+			x = x + badge:GetWidth() + BADGE_GAP
+		end
+	end
+	detailBadges:SetShown(#badges > 0)
+	if #badges > 0 then
+		detailBadges:SetWidth(x - BADGE_GAP)
+		Stack(detailBadges, above, 8)
+		above = detailBadges
+	end
+
+	-- Attack speed: the figure over a bar that fills as the beast gets faster.
+	local timed = type(atk) == "number" and atk > 0
+	detailSpeed:SetShown(timed)
+	if timed then
+		local bonus, tone = SignedPercent(SpeedBonus(atk))
+		detailSpeed.value:SetText(SpeedText(atk) .. " · " .. bonus)
+		detailSpeed.value.tone = tone
+		local fill = SpeedBarFill(atk)
+		detailSpeed.fill:SetShown(fill > 0)
+		detailSpeed.fill:SetWidth(math.max(1, math.floor(DETAIL_W * fill + 0.5)))
+		Stack(detailSpeed, above, 12)
+		above = detailSpeed
+	end
+
+	-- The swing speed spell behind that figure, which the standard 2,0 s lacks.
+	local trait
+	if timed and atk ~= 2 and ns.attackSpeedSpells then
+		trait = SpellName(ns.attackSpeedSpells[math.floor(atk * 1000 + 0.5)])
+	end
+	detailTrait:SetShown(trait ~= nil)
+	if trait then
+		detailTrait.value:SetText(trait)
+		Stack(detailTrait, above, 10)
+		above = detailTrait
+	end
+
+	-- Damage, armour and health against a standard beast of the family.
+	local boxes = 0
+	x = 0
+	for index, box in ipairs(detailStatBoxes) do
+		local text, tone = SignedPercent(family and family[STAT_FIELDS[index]])
+		box:SetShown(text ~= nil)
+		if text then
+			box.value:SetText(text)
+			box.value.tone = tone
+			box:ClearAllPoints()
+			box:SetPoint("TOPLEFT", detailStats, "TOPLEFT", x, 0)
+			x = x + box:GetWidth() + STAT_BOX_GAP
+			boxes = boxes + 1
+		end
+	end
+	detailStats:SetShown(boxes > 0)
+	if boxes > 0 then
+		Stack(detailStats, above, 10)
+		above = detailStats
+	end
+
+	local foods = {}
+	for _, key in ipairs(family and family.diet or {}) do
+		if DIET[key] then foods[#foods + 1] = DIET[key] end
+	end
+	detailDiet:SetShown(#foods > 0)
+	if #foods > 0 then
+		detailDiet.value:SetText(table.concat(foods, ", "))
+		Stack(detailDiet, above, 10)
+		above = detailDiet
+	end
+
+	-- Where the selected rank's fact comes from, then the line about the sort.
+	local spellID = ns.state and ns.state.rank and ns.state.rank.spell
+	SetSourcePill(detailSource, spellID and ns.Planner.Source(beast.id, spellID))
+	Stack(detailSource, above, 10)
+	if detailSource.key then above = detailSource end
+	Stack(detailHint, above, 8)
+end
+
 -- Lays out one pill per rank of the selected ability and the status of the
 -- rank on show; the line under the title moves below the strip while it shows.
 function UI.RenderRankStrip(shown)
@@ -1532,6 +1834,7 @@ function UI.Render()
 			row.name:SetText(name)
 			row.level:SetText(entry.levelText)
 			row.zone:SetText(entry.zoneName or "")
+			SetSpeedPill(row, entry.beast and entry.beast.atk)
 		end
 	end
 	scrollChild:SetHeight(math.max(1, math.min(#teachers, BEAST_MAX) * BEAST_ROW_H))
@@ -1544,41 +1847,22 @@ function UI.Render()
 			or L["No beast matches these filters."])
 	end
 
-	-- Detail panel.
+	-- Detail panel: the beast as a stats card.
 	local beast = state.beast
 	if beast then
-		detailName:SetText(beast.name)
-		local zone = beast.zoneName or ""
-		if beast.dungeon then zone = L["Dungeon"] .. " · " .. zone end
-		local position
-		if beast.x and beast.y then
-			position = ns.Coord(beast.x) .. " " .. ns.Coord(beast.y)
-		else
-			position = L["Unknown position"]
-		end
-		detailZone:SetText(zone ~= "" and (zone .. " · " .. position) or position)
-		-- A position the hunter found themselves is theirs, not the data's.
-		detailHint:SetText(beast.seenPosition and L["Position you saw"]
-			or L["Other beasts are sorted by level."])
+		RenderDetailCard(beast)
 		waypointButton:SetShown(beast.map ~= nil and beast.x ~= nil and beast.y ~= nil)
 		mapButton:SetShown(beast.map ~= nil)
 	else
 		detailName:SetText("")
 		detailZone:SetText(L["No beast matches these filters."])
 		detailHint:SetText("")
+		for _, block in ipairs({ detailBadges, detailSpeed, detailTrait, detailStats, detailDiet, detailSource }) do
+			block:Hide()
+		end
 		waypointButton:Hide()
 		mapButton:Hide()
 	end
-	-- Where the selected rank's fact comes from, under the zone and position.
-	local spellID = beast and state.rank and state.rank.spell
-	SetSourcePill(detailSource, spellID and ns.Planner.Source(beast.id, spellID) or nil)
-	local anchor = detailSource.key and detailSource or detailZone
-	if detailHint.anchor ~= anchor then
-		detailHint.anchor = anchor
-		detailHint:ClearAllPoints()
-		detailHint:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
-	end
-	ShowMiniMap(detailMap, beast)
 
 	UI.RenderSecrets()
 	UI.RenderHere()
@@ -1592,11 +1876,6 @@ end
 -- The record's text in the client's language; English clients get no line
 -- when the record has no English text. One place decides (ns.Pick, Locale.lua).
 local Pick = ns.Pick
-
-local function Readable(value)
-	if value == nil or (issecretvalue and issecretvalue(value)) then return nil end
-	return value
-end
 
 local function ItemName(item)
 	if C_Item and C_Item.GetItemNameByID then
