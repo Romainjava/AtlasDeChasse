@@ -2,6 +2,39 @@
 
 Newest first. *Version française sous chaque version.*
 
+## 0.4.0 - 2026-12-01
+
+### Added
+
+- **Beast stats card**: the panel beside the beast list now shows what the selected beast is worth as a pet: its attack speed (`1.0 s · +100 %`) over a bar, the attack-speed trait it carries, its family's damage, armor and health modifiers, its role (Offensive, Defensive, General) and what it eats. The map stays one click away with Show on map.
+- **Fast beasts stand out**: in the beast list, a small pill after the name gives the attack speed of every beast faster than the standard 2.0 s.
+
+### Data
+
+- Database update from Petopia Forever and Wowhead Forever: 481 teaching beasts (9 new, among them Zopilote, Chasm Crawler, Methuselah Crab, Mirrorscale, Gargantuan Plaguebat and Elder Daggermaw), and several ranks corrected (Barnabus now teaches Bite 5, Ressan the Needler Sonic Blast 1, the Winterspring and Ironbeak owls Mine!).
+- Attack speeds come from Petopia, measured in game, and from Wowhead when Petopia has none; the two sources agree on 585 of the 590 beasts they share.
+
+### Français
+
+- **Fiche de la bête** : le panneau à côté de la liste montre ce que vaut la bête sélectionnée comme familier : sa vitesse d'attaque (`1,0 s · +100 %`) sur une barre, le trait de vitesse qu'elle porte, les modificateurs de dégâts, d'armure et de vie de sa famille, son rôle (Offensif, Défensif, Général) et ce qu'elle mange. La carte reste à un clic avec Montrer sur la carte.
+- **Les bêtes rapides se repèrent** : dans la liste, une petite pastille après le nom donne la vitesse d'attaque de chaque bête plus rapide que les 2,0 s habituelles.
+- **Données** : mise à jour depuis Petopia Forever et Wowhead Forever, 481 bêtes qui enseignent (9 nouvelles, dont Zopilote, Chasm Crawler, Methuselah Crab, Mirrorscale, Gargantuan Plaguebat et Elder Daggermaw), et plusieurs rangs corrigés (Barnabus enseigne désormais Morsure 5 ; Ressan le Harceleur et les chouettes du Berceau-de-l'Hiver et Bec-de-fer sont corrigés aussi).
+- **Données** : les vitesses d'attaque viennent de Petopia, mesurées en jeu, et de Wowhead quand Petopia n'en a pas ; les deux sources concordent sur 585 des 590 bêtes qu'elles partagent.
+
+### Deutsch
+
+- **Wildtier-Steckbrief**: das Feld neben der Liste zeigt, was das gewählte Wildtier als Begleiter taugt: sein Angriffstempo (`1,0 s · +100 %`) über einem Balken, das Tempo-Merkmal, das es trägt, die Schadens-, Rüstungs- und Gesundheitsmodifikatoren seiner Familie, seine Rolle (Offensiv, Defensiv, Ausgeglichen) und was es frisst. Die Karte bleibt einen Klick entfernt.
+- **Schnelle Wildtiere fallen auf**: in der Liste nennt eine kleine Pille nach dem Namen das Angriffstempo jedes Wildtiers, das schneller als die üblichen 2,0 s zuschlägt.
+- **Daten**: Aktualisierung aus Petopia Forever und Wowhead Forever, 481 lehrende Wildtiere (9 neue) und mehrere korrigierte Ränge (Barnabus lehrt jetzt Biss 5).
+- **Daten**: die Angriffstempos stammen von Petopia, im Spiel gemessen, sonst von Wowhead; beide Quellen stimmen bei 585 von 590 gemeinsamen Wildtieren überein.
+
+### Español
+
+- **Ficha de la bestia**: el panel junto a la lista muestra lo que vale la bestia elegida como mascota: su velocidad de ataque (`1,0 s · +100 %`) sobre una barra, el rasgo de velocidad que lleva, los modificadores de daño, armadura y salud de su familia, su papel (Ofensivo, Defensivo, Equilibrado) y lo que come. El mapa sigue a un clic.
+- **Las bestias rápidas destacan**: en la lista, una pequeña etiqueta tras el nombre da la velocidad de ataque de cada bestia más rápida que los 2,0 s habituales.
+- **Datos**: actualización desde Petopia Forever y Wowhead Forever, 481 bestias que enseñan (9 nuevas) y varios rangos corregidos (Barnabus enseña ahora Mordedura 5).
+- **Datos**: las velocidades de ataque vienen de Petopia, medidas en el juego, y de Wowhead cuando Petopia no las tiene; las dos fuentes coinciden en 585 de las 590 bestias que comparten.
+
 ## 0.3.0 - 2026-11-24
 
 ### Added

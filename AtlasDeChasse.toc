@@ -10,7 +10,7 @@
 ## Notes-esES: Encuentra las bestias que enseñan el rango de habilidad que necesita tu mascota: filtros por facción, nivel, zona y mazmorras, marca en el mapa.
 ## Notes-esMX: Encuentra las bestias que enseñan el rango de habilidad que necesita tu mascota: filtros por facción, nivel, zona y mazmorras, marca en el mapa.
 ## Author: VDRomain
-## Version: 0.3.0
+## Version: 0.4.0
 ## SavedVariables: AtlasDeChasseDB
 ## SavedVariablesPerCharacter: AtlasDeChasseCharDB
 ## IconTexture: Interface\Icons\Ability_Hunter_BeastTaming
