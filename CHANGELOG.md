@@ -7,7 +7,8 @@ Newest first. *Version française sous chaque version.*
 ### Added
 
 - **Beast faces**: every beast in the list and in the stats card now shows its real face, drawn by the game from the beast's model. The 14 beasts whose model is unknown show their family icon instead.
-- **My pet tab**: a fourth tab puts your current pet against its family (its real attack speed, damage, health and armor, next to the family's modifiers, with its happiness and loyalty), then lists the beasts of the same family that swing faster and that you can tame at your level. Click one to open it in the Abilities tab.
+- **My pet tab**: a fourth tab pits your current pet against any beast. Search by name or zone, narrow with the Faster, Same family and At my level filters (by default: the beasts of your pet's family that swing faster and that you can tame now), then pick one to see a duel: attack speed, estimated DPS, health and armor side by side with bars and the gap in percent, plus what the beast teaches, what it eats and an Arrow + pin button. A tamed beast takes its family's stats at your level, so only the attack speed changes within a family; across families the damage, health and armor follow the family modifiers.
+- **Wider window**: the window is 80 px wider, so the stats card and the other pages get more room.
 
 ### Fixed
 
@@ -17,21 +18,24 @@ Newest first. *Version française sous chaque version.*
 ### Français
 
 - **Le visage des bêtes** : chaque bête de la liste et de la fiche montre maintenant son vrai visage, dessiné par le jeu à partir de son modèle. Les 14 bêtes dont le modèle est inconnu affichent l'icône de leur famille.
-- **Onglet Mon familier** : un quatrième onglet compare ton familier actuel à sa famille (sa vraie vitesse d'attaque, ses dégâts, sa vie et son armure, à côté des modificateurs de la famille, avec son bonheur et sa loyauté), puis liste les bêtes de la même famille qui frappent plus vite et que tu peux apprivoiser à ton niveau. Un clic l'ouvre dans l'onglet Techniques.
+- **Onglet Mon familier** : un quatrième onglet oppose ton familier actuel à n'importe quelle bête. Cherche par nom ou par zone, affine avec les filtres Plus rapides, Même famille et À mon niveau (par défaut : les bêtes de la famille de ton familier qui frappent plus vite et que tu peux apprivoiser maintenant), puis choisis-en une pour voir le duel : vitesse d'attaque, DPS estimé, vie et armure côte à côte, avec des barres et l'écart en pourcentage, plus ce que la bête enseigne, ce qu'elle mange et un bouton Flèche + repère. Une bête apprivoisée prend les stats de sa famille à ton niveau : dans une même famille, seule la vitesse change ; d'une famille à l'autre, dégâts, vie et armure suivent les modificateurs de famille.
+- **Fenêtre plus large** : la fenêtre gagne 80 px de large, la fiche et les autres pages ont plus de place.
 - **Correction, la fenêtre s'ouvre à nouveau** : la 0.4.0 ne chargeait pas son fichier d'interface en jeu (`function at line 582 has more than 60 upvalues`), la fenêtre de l'Atlas de chasse ne pouvait donc pas s'ouvrir.
 - **Correction, fiche complète** : la vitesse d'attaque, le trait, les stats de famille et le régime ne s'affichaient pas dans la fiche ; c'est réglé, et les cases Dégâts, Armure et Vie ne chevauchent plus leur titre.
 
 ### Deutsch
 
 - **Gesichter der Wildtiere**: jedes Wildtier in der Liste und im Steckbrief zeigt jetzt sein echtes Gesicht, vom Spiel aus seinem Modell gezeichnet. Die 14 Wildtiere ohne bekanntes Modell zeigen das Symbol ihrer Familie.
-- **Reiter Mein Begleiter**: ein vierter Reiter stellt deinen aktuellen Begleiter seiner Familie gegenüber (sein echtes Angriffstempo, Schaden, Gesundheit und Rüstung neben den Modifikatoren der Familie, dazu Zufriedenheit und Treue) und listet die Wildtiere derselben Familie, die schneller zuschlagen und die du auf deiner Stufe zähmen kannst. Ein Klick öffnet sie im Reiter Fähigkeiten.
+- **Reiter Mein Begleiter**: ein vierter Reiter stellt deinen aktuellen Begleiter jedem beliebigen Wildtier gegenüber. Suche nach Name oder Zone, grenze mit den Filtern Schneller, Gleiche Familie und Auf meiner Stufe ein (standardmäßig: die Wildtiere der Familie deines Begleiters, die schneller zuschlagen und die du jetzt zähmen kannst), und wähle eines für das Duell: Angriffstempo, geschätzter DPS, Gesundheit und Rüstung nebeneinander, mit Balken und dem Abstand in Prozent, dazu was das Wildtier lehrt, was es frisst und eine Schaltfläche für Pfeil und Markierung. Ein gezähmtes Wildtier übernimmt die Werte seiner Familie auf deiner Stufe: innerhalb einer Familie ändert sich nur das Tempo, zwischen Familien folgen Schaden, Gesundheit und Rüstung den Familienmodifikatoren.
+- **Breiteres Fenster**: das Fenster ist 80 px breiter, Steckbrief und die anderen Seiten haben mehr Platz.
 - **Behoben, das Fenster öffnet sich wieder**: 0.4.0 lud seine Oberflächendatei im Spiel nicht (`function at line 582 has more than 60 upvalues`), das Fenster des Jägeratlas ließ sich also nicht öffnen.
 - **Behoben, vollständiger Steckbrief**: Angriffstempo, Merkmal, Familienwerte und Futter wurden im Steckbrief nicht angezeigt; jetzt schon, und die Felder Schaden, Rüstung und Gesundheit überdecken ihre Beschriftung nicht mehr.
 
 ### Español
 
 - **La cara de las bestias**: cada bestia de la lista y de la ficha muestra ahora su cara real, dibujada por el juego a partir de su modelo. Las 14 bestias cuyo modelo se desconoce muestran el icono de su familia.
-- **Pestaña Mi mascota**: una cuarta pestaña compara tu mascota actual con su familia (su velocidad de ataque real, daño, salud y armadura, junto a los modificadores de la familia, con su felicidad y lealtad) y lista las bestias de la misma familia que atacan más rápido y que puedes domesticar a tu nivel. Un clic la abre en la pestaña Habilidades.
+- **Pestaña Mi mascota**: una cuarta pestaña enfrenta tu mascota actual a cualquier bestia. Busca por nombre o zona, afina con los filtros Más rápidas, Misma familia y A mi nivel (por defecto: las bestias de la familia de tu mascota que atacan más rápido y que puedes domesticar ya) y elige una para ver el duelo: velocidad de ataque, DPS estimado, salud y armadura lado a lado, con barras y la diferencia en porcentaje, además de lo que enseña la bestia, lo que come y un botón de flecha y marca. Una bestia domesticada toma las estadísticas de su familia a tu nivel: dentro de una familia solo cambia la velocidad; entre familias, daño, salud y armadura siguen los modificadores de familia.
+- **Ventana más ancha**: la ventana gana 80 px de ancho; la ficha y las demás páginas tienen más espacio.
 - **Corregido, la ventana vuelve a abrirse**: la 0.4.0 no cargaba su archivo de interfaz en el juego (`function at line 582 has more than 60 upvalues`), así que la ventana del Atlas del cazador no se podía abrir.
 - **Corregido, ficha completa**: la velocidad de ataque, el rasgo, las estadísticas de familia y la dieta no aparecían en la ficha; ahora sí, y las casillas de daño, armadura y salud ya no tapan su título.
 
