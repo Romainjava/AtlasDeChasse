@@ -38,7 +38,7 @@ local DETAIL_W = W - SIDEBAR_W - TABLE_W - 26
 local BADGE_H = 15
 local BADGE_GAP = 6
 local SPEED_BAR_H = 5
-local STAT_BOX_H = 32
+local STAT_BOX_H = 38
 local STAT_BOX_GAP = 6
 local MAP_W, MAP_H = 200, 133
 local BUTTON_H = 24
@@ -171,12 +171,13 @@ local waypointButton, mapButton
 local themeMenu, themeRowList
 local chipLine
 
--- Header tabs: the rank planner, the zone the hunter stands in, or the hidden
--- pets page.
+-- Header tabs: the rank planner, the zone the hunter stands in, the hidden
+-- pets page, or the hunter's own pet against its family.
 local VIEWS = {
 	{ key = "abilities", label = "Abilities" },
 	{ key = "here", label = "Here" },
 	{ key = "secrets", label = "Hidden pets" },
+	{ key = "pet", label = "My pet" },
 }
 local view = "abilities"
 local tabs = {}
@@ -1489,6 +1490,9 @@ function UI.Paint()
 	end
 	for _, group in ipairs(hereLegend) do PaintSourcePill(group.pill) end
 	if detailSource then PaintSourcePill(detailSource) end
+
+	-- The pet page colours the figures it reads off the pet and the data.
+	if ns.petView and ns.petView.Paint then ns.petView.Paint() end
 end
 
 -----------------------------------------------------------------------------
@@ -1928,6 +1932,7 @@ function UI.Render()
 
 	UI.RenderSecrets()
 	UI.RenderHere()
+	if ns.petView and ns.petView.Render then ns.petView.Render(view == "pet") end
 	UI.Paint()
 end
 
@@ -2549,3 +2554,43 @@ function UI.ToggleFamilyMenu()
 	familyMenu:Show()
 	UI.Paint()
 end
+
+-----------------------------------------------------------------------------
+-- The kit of the pet page (PetView.lua): the building blocks and the reads this
+-- file owns, handed over as one table so no function of this file grows an
+-- upvalue for them.
+-----------------------------------------------------------------------------
+
+-- Sets the header of the window for a page this file does not build itself.
+local function SetHeader(name, second, line)
+	titleName:SetText(name or "")
+	titleRank:SetText(second or "")
+	subtitle:SetText(line or "")
+	learnedBadge:Hide()
+end
+
+-- Puts a shaped texture (a disc) under a theme token: the ring a portrait sits
+-- in is tinted, never flattened.
+local function PaintVertex(object, token, alpha)
+	painters[#painters + 1] = { object = object, kind = "vertex", token = token, alpha = alpha }
+end
+
+UI.kit = {
+	cover = Cover,
+	pageTop = HEADER_H + TAB_H + 1,
+	pageWidth = W - 2,
+	disc = DISC,
+	Roles = ROLES,
+	Font = Font,
+	PaintedText = PaintedText,
+	PaintedTexture = PaintedTexture,
+	PaintVertex = PaintVertex,
+	Pill = Pill,
+	SetPillColor = SetPillColor,
+	SetTextColor = SetTextColor,
+	RoundPortrait = RoundPortrait,
+	SetBeastPortrait = SetBeastPortrait,
+	SpeedText = SpeedText,
+	SignedPercent = SignedPercent,
+	SetHeader = SetHeader,
+}

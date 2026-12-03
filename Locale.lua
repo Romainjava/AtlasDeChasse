@@ -108,6 +108,23 @@ local FRENCH = {
 	["Unknown zone: the game does not give your position here."] =
 		"Zone inconnue : le jeu ne donne pas ta position ici.",
 
+	--- Pet tab (PetView.lua) ---------------------------------------------
+	["My pet"] = "Mon familier",
+	["Your pet against its family"] = "Ton familier face à sa famille",
+	["Speed"] = "Vitesse",
+	["family: %s"] = "famille : %s",
+	["Health / Armor"] = "Vie / Armure",
+	["%s faster tameable at your level"] = "%s plus rapides apprivoisables à ton niveau",
+	["Your pet already swings at %s: only %s is faster."] =
+		"Ton familier frappe déjà à %s : seul %s est plus rapide.",
+	["Your pet already swings at %s: %d beasts are faster."] =
+		"Ton familier frappe déjà à %s : %d bêtes sont plus rapides.",
+	["No faster %s at your level."] = "Pas de %s plus rapide à ton niveau.",
+	["%d beasts under 2.0 s at your level."] = "%d bêtes sous les 2,0 s à ton niveau.",
+	["Unhappy"] = "Mécontent",
+	["Content"] = "Satisfait",
+	["Happy"] = "Heureux",
+
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Vérifié",
 	["confirmed by taming"] = "confirmé par apprivoisement",
@@ -264,6 +281,23 @@ local GERMAN = {
 		"In dieser Zone gibt es nichts für deinen Begleiter zu lernen.",
 	["Unknown zone: the game does not give your position here."] =
 		"Unbekannte Zone: das Spiel gibt deine Position hier nicht an.",
+
+	--- Pet tab (PetView.lua) ---------------------------------------------
+	["My pet"] = "Mein Begleiter",
+	["Your pet against its family"] = "Dein Begleiter gegen seine Familie",
+	["Speed"] = "Tempo",
+	["family: %s"] = "Familie: %s",
+	["Health / Armor"] = "Gesundheit / Rüstung",
+	["%s faster tameable at your level"] = "Schnellere %s, auf deiner Stufe zähmbar",
+	["Your pet already swings at %s: only %s is faster."] =
+		"Dein Begleiter schlägt bereits alle %s zu: nur %s ist schneller.",
+	["Your pet already swings at %s: %d beasts are faster."] =
+		"Dein Begleiter schlägt bereits alle %s zu: %d Wildtiere sind schneller.",
+	["No faster %s at your level."] = "%s: nichts Schnelleres auf deiner Stufe.",
+	["%d beasts under 2.0 s at your level."] = "%d Wildtiere unter 2,0 s auf deiner Stufe.",
+	["Unhappy"] = "Unglücklich",
+	["Content"] = "Zufrieden",
+	["Happy"] = "Glücklich",
 
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Bestätigt",
@@ -422,6 +456,23 @@ local SPANISH = {
 		"No hay nada que aprender en esta zona para tu mascota.",
 	["Unknown zone: the game does not give your position here."] =
 		"Zona desconocida: el juego no da tu posición aquí.",
+
+	--- Pet tab (PetView.lua) ---------------------------------------------
+	["My pet"] = "Mi mascota",
+	["Your pet against its family"] = "Tu mascota frente a su familia",
+	["Speed"] = "Velocidad",
+	["family: %s"] = "familia: %s",
+	["Health / Armor"] = "Salud / Armadura",
+	["%s faster tameable at your level"] = "%s más rápidos, domables a tu nivel",
+	["Your pet already swings at %s: only %s is faster."] =
+		"Tu mascota ya ataca cada %s: solo %s es más rápida.",
+	["Your pet already swings at %s: %d beasts are faster."] =
+		"Tu mascota ya ataca cada %s: %d bestias son más rápidas.",
+	["No faster %s at your level."] = "%s: nada más rápido a tu nivel.",
+	["%d beasts under 2.0 s at your level."] = "%d bestias por debajo de 2,0 s a tu nivel.",
+	["Unhappy"] = "Descontento",
+	["Content"] = "Contento",
+	["Happy"] = "Feliz",
 
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Verificado",
