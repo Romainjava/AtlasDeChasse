@@ -164,6 +164,7 @@ local gearButton, closeButton
 local headName, headLevel, headZone
 local scroll, scrollChild, scrollOffset, tableEmpty
 local detailName, detailZone, detailHint, detailSource
+local detailHeader, detailPortrait
 local detailBadges, detailSpeed, detailTrait, detailStats, detailDiet
 local detailStatBoxes = {}
 local waypointButton, mapButton
@@ -579,6 +580,162 @@ local function LayoutSidebar(browsing)
 	end
 end
 
+-- Creature portraits: the real face drawn from the beast's display id, the family icon otherwise.
+-- Both are masked to a circle; a client without the portrait API or a beast without an id keeps
+-- the icon. The texcoord crop trims the icon's painted border, masks are never "TRILINEAR".
+local function RoundPortrait(owner, texture)
+	if owner.CreateMaskTexture and texture.AddMaskTexture then
+		local mask = owner:CreateMaskTexture()
+		mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		mask:SetAllPoints(texture)
+		pcall(texture.AddMaskTexture, texture, mask)
+	end
+end
+
+local function SetBeastPortrait(texture, record, family)
+	local display = record and record.display
+	if type(display) == "number" and display > 0 and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
+		texture:SetTexCoord(0, 1, 0, 1)
+		if pcall(SetPortraitTextureFromCreatureDisplayID, texture, display) then return end
+	end
+	texture:SetTexture(family and (family.iconId or family.icon) or nil)
+	texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+end
+
+-- Detail panel: the selected beast as a stats card, then the two buttons.
+local function BuildDetailCard(main, tableTop)
+	local detailPanel = PaintedTexture(main, "BACKGROUND", "panel", nil, 1)
+	detailPanel:SetPoint("TOPLEFT", main, "TOPLEFT", TABLE_W, -tableTop)
+	detailPanel:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", 0, 0)
+	local separator = Hairline(main)
+	separator:SetPoint("TOPLEFT", detailPanel, "TOPLEFT")
+	separator:SetPoint("BOTTOMLEFT", detailPanel, "BOTTOMLEFT")
+	separator:SetWidth(1)
+
+	local detail = CreateFrame("Frame", nil, main)
+	detail:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 12, -12)
+	detail:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", -12, 12)
+	frame.detail = detail
+
+	-- Header: the beast's real face in a thin accent ring, its name and the facts under it to the
+	-- right. The stats below start under whichever is lower, portrait or zone line.
+	detailHeader = CreateFrame("Frame", nil, detail)
+	detailHeader:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
+	detailHeader:SetWidth(DETAIL_W)
+	detailHeader:SetHeight(44)
+	local ring = detailHeader:CreateTexture(nil, "BACKGROUND")
+	ring:SetTexture(DISC)
+	ring:SetPoint("CENTER", detailHeader, "TOPLEFT", 22, -22)
+	ring:SetSize(48, 48)
+	painters[#painters + 1] = { object = ring, kind = "vertex", token = "accent" }
+	detailHeader.ring = ring
+	detailPortrait = detailHeader:CreateTexture(nil, "ARTWORK")
+	detailPortrait:SetSize(44, 44)
+	detailPortrait:SetPoint("TOPLEFT", detailHeader, "TOPLEFT", 0, 0)
+	RoundPortrait(detailHeader, detailPortrait)
+
+	detailName = PaintedText(detail, "name", "npc")
+	detailName:SetPoint("TOPLEFT", detailHeader, "TOPLEFT", 54, 0)
+	detailName:SetWidth(DETAIL_W - 54)
+	detailName:SetJustifyH("LEFT")
+	detailZone = PaintedText(detail, "small", "place")
+	detailZone:SetPoint("TOPLEFT", detailName, "BOTTOMLEFT", 0, -4)
+	detailZone:SetWidth(DETAIL_W - 54)
+	detailZone:SetJustifyH("LEFT")
+	detailZone:SetWordWrap(true)
+
+	-- Badges: the beast's rarity, then the role its family plays.
+	detailBadges = CreateFrame("Frame", nil, detail)
+	detailBadges:SetHeight(BADGE_H)
+	for index = 1, 3 do
+		local badge = CreateFrame("Frame", nil, detailBadges)
+		badge:SetHeight(BADGE_H)
+		local background = PaintedTexture(badge, "BACKGROUND", "alt")
+		background:SetAllPoints()
+		badge.label = PaintedText(badge, "label", index < 3 and "accent" or "muted")
+		badge.label:SetPoint("CENTER", 0, 0)
+		badge:Hide()
+		detailBadges[index] = badge
+	end
+
+	-- Attack speed: the figure over a thin bar, then the trait behind it.
+	detailSpeed = CreateFrame("Frame", nil, detail)
+	detailSpeed:SetSize(DETAIL_W, BADGE_H + 6 + SPEED_BAR_H)
+	detailSpeed.label = PaintedText(detailSpeed, "small", "muted")
+	detailSpeed.label:SetPoint("TOPLEFT", 0, 0)
+	detailSpeed.label:SetText(L["Attack speed"])
+	detailSpeed.value = detailSpeed:CreateFontString(nil, "ARTWORK", Font("strong"))
+	detailSpeed.value:SetPoint("TOPRIGHT", 0, 0)
+	detailSpeed.value:SetJustifyH("RIGHT")
+	local speedBar = PaintedTexture(detailSpeed, "BACKGROUND", "alt")
+	speedBar:SetPoint("BOTTOMLEFT", detailSpeed, "BOTTOMLEFT", 0, 0)
+	speedBar:SetPoint("BOTTOMRIGHT", detailSpeed, "BOTTOMRIGHT", 0, 0)
+	speedBar:SetHeight(SPEED_BAR_H)
+	detailSpeed.fill = PaintedTexture(detailSpeed, "BACKGROUND", "ok", nil, 1)
+	detailSpeed.fill:SetPoint("TOPLEFT", speedBar, "TOPLEFT", 0, 0)
+	detailSpeed.fill:SetPoint("BOTTOMLEFT", speedBar, "BOTTOMLEFT", 0, 0)
+	detailSpeed.fill:SetWidth(DETAIL_W)
+
+	detailTrait = CreateFrame("Frame", nil, detail)
+	detailTrait:SetSize(DETAIL_W, BADGE_H)
+	detailTrait.label = PaintedText(detailTrait, "small", "muted")
+	detailTrait.label:SetPoint("LEFT", 0, 0)
+	detailTrait.label:SetText(L["Trait"])
+	detailTrait.value = PaintedText(detailTrait, "strong", "text")
+	detailTrait.value:SetPoint("RIGHT", 0, 0)
+	detailTrait.value:SetJustifyH("RIGHT")
+	detailTrait:Hide()
+
+	-- Damage, armour and health, each against a standard beast of the family.
+	detailStats = CreateFrame("Frame", nil, detail)
+	detailStats:SetSize(DETAIL_W, STAT_BOX_H)
+	local boxW = math.floor((DETAIL_W - 2 * STAT_BOX_GAP) / 3)
+	for index = 1, 3 do
+		local box = CreateFrame("Frame", nil, detailStats)
+		box:SetSize(boxW, STAT_BOX_H)
+		local background = PaintedTexture(box, "BACKGROUND", "alt")
+		background:SetAllPoints()
+		box.label = PaintedText(box, "small", "muted")
+		box.label:SetPoint("TOP", 0, -5)
+		box.label:SetText(STAT_LABELS[index])
+		box.value = box:CreateFontString(nil, "ARTWORK", Font("strong"))
+		box.value:SetPoint("BOTTOM", 0, 6)
+		box:Hide()
+		detailStatBoxes[index] = box
+	end
+	detailStats:Hide()
+
+	detailDiet = CreateFrame("Frame", nil, detail)
+	detailDiet:SetSize(DETAIL_W, BADGE_H)
+	detailDiet.label = PaintedText(detailDiet, "small", "muted")
+	detailDiet.label:SetPoint("LEFT", 0, 0)
+	detailDiet.label:SetText(L["Eats:"])
+	detailDiet.value = PaintedText(detailDiet, "strong", "text")
+	detailDiet.value:SetPoint("LEFT", detailDiet.label, "RIGHT", 4, 0)
+	detailDiet.value:SetPoint("RIGHT", detailDiet, "RIGHT", 0, 0)
+	detailDiet.value:SetJustifyH("LEFT")
+	detailDiet.value:SetWordWrap(false)
+	detailDiet:Hide()
+
+	-- Where the panel's fact comes from, then the line about the table's order.
+	detailSource = SourcePill(detail, true)
+	-- the meaning shares the line, so it can never be wider than the panel
+	detailSource.meaning:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
+	detailHint = PaintedText(detail, "small", "muted")
+	detailHint:SetWidth(DETAIL_W)
+	detailHint:SetJustifyH("LEFT")
+	detailHint:SetWordWrap(true)
+	detailHint:SetText(L["Other beasts are sorted by level."])
+
+	waypointButton = PillButton(detail, DETAIL_W, L["Arrow + pin"], true)
+	waypointButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, BUTTON_H + 8)
+	waypointButton:SetScript("OnClick", function() UI.PlaceWaypoint(ns.state and ns.state.beast) end)
+
+	mapButton = PillButton(detail, DETAIL_W, L["Show on map"], false)
+	mapButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 0)
+	mapButton:SetScript("OnClick", function() UI.OpenMap(ns.state and ns.state.beast) end)
+end
+
 local function BuildMain()
 	local main = CreateFrame("Frame", nil, frame)
 	main:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDEBAR_W, -1)
@@ -795,9 +952,15 @@ local function BuildMain()
 		rule:SetPoint("BOTTOMLEFT", 0, 0)
 		rule:SetPoint("BOTTOMRIGHT", 0, 0)
 		rule:SetHeight(1)
+		-- The row's round portrait, then the name pushed right by it and the gap.
+		row.portrait = row:CreateTexture(nil, "ARTWORK")
+		row.portrait:SetPoint("LEFT", 16, 0)
+		row.portrait:SetSize(20, 20)
+		RoundPortrait(row, row.portrait)
+		row.nameBaseW = BEAST_NAME_W - 26
 		row.name = row:CreateFontString(nil, "ARTWORK", Font("strong"))
-		row.name:SetPoint("LEFT", 16, 0)
-		row.name:SetWidth(BEAST_NAME_W)
+		row.name:SetPoint("LEFT", 42, 0)
+		row.name:SetWidth(row.nameBaseW)
 		row.name:SetJustifyH("LEFT")
 		row.name:SetWordWrap(false)
 		-- The pill a fast beast shows right after its name.
@@ -830,120 +993,7 @@ local function BuildMain()
 	tableEmpty:SetWordWrap(true)
 	tableEmpty:Hide()
 
-	-- Detail panel: the selected beast as a stats card, then the two buttons.
-	local detailPanel = PaintedTexture(main, "BACKGROUND", "panel", nil, 1)
-	detailPanel:SetPoint("TOPLEFT", main, "TOPLEFT", TABLE_W, -tableTop)
-	detailPanel:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", 0, 0)
-	local separator = Hairline(main)
-	separator:SetPoint("TOPLEFT", detailPanel, "TOPLEFT")
-	separator:SetPoint("BOTTOMLEFT", detailPanel, "BOTTOMLEFT")
-	separator:SetWidth(1)
-
-	local detail = CreateFrame("Frame", nil, main)
-	detail:SetPoint("TOPLEFT", detailPanel, "TOPLEFT", 12, -12)
-	detail:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", -12, 12)
-	frame.detail = detail
-
-	detailName = PaintedText(detail, "name", "npc")
-	detailName:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, 0)
-	detailName:SetWidth(DETAIL_W)
-	detailName:SetJustifyH("LEFT")
-	detailZone = PaintedText(detail, "small", "place")
-	detailZone:SetPoint("TOPLEFT", detailName, "BOTTOMLEFT", 0, -4)
-	detailZone:SetWidth(DETAIL_W)
-	detailZone:SetJustifyH("LEFT")
-	detailZone:SetWordWrap(true)
-
-	-- Badges: the beast's rarity, then the role its family plays.
-	detailBadges = CreateFrame("Frame", nil, detail)
-	detailBadges:SetHeight(BADGE_H)
-	for index = 1, 3 do
-		local badge = CreateFrame("Frame", nil, detailBadges)
-		badge:SetHeight(BADGE_H)
-		local background = PaintedTexture(badge, "BACKGROUND", "alt")
-		background:SetAllPoints()
-		badge.label = PaintedText(badge, "label", index < 3 and "accent" or "muted")
-		badge.label:SetPoint("CENTER", 0, 0)
-		badge:Hide()
-		detailBadges[index] = badge
-	end
-
-	-- Attack speed: the figure over a thin bar, then the trait behind it.
-	detailSpeed = CreateFrame("Frame", nil, detail)
-	detailSpeed:SetHeight(BADGE_H + 6 + SPEED_BAR_H)
-	detailSpeed.label = PaintedText(detailSpeed, "small", "muted")
-	detailSpeed.label:SetPoint("TOPLEFT", 0, 0)
-	detailSpeed.label:SetText(L["Attack speed"])
-	detailSpeed.value = detailSpeed:CreateFontString(nil, "ARTWORK", Font("strong"))
-	detailSpeed.value:SetPoint("TOPRIGHT", 0, 0)
-	detailSpeed.value:SetJustifyH("RIGHT")
-	local speedBar = PaintedTexture(detailSpeed, "BACKGROUND", "alt")
-	speedBar:SetPoint("BOTTOMLEFT", detailSpeed, "BOTTOMLEFT", 0, 0)
-	speedBar:SetPoint("BOTTOMRIGHT", detailSpeed, "BOTTOMRIGHT", 0, 0)
-	speedBar:SetHeight(SPEED_BAR_H)
-	detailSpeed.fill = PaintedTexture(detailSpeed, "BACKGROUND", "ok", nil, 1)
-	detailSpeed.fill:SetPoint("TOPLEFT", speedBar, "TOPLEFT", 0, 0)
-	detailSpeed.fill:SetPoint("BOTTOMLEFT", speedBar, "BOTTOMLEFT", 0, 0)
-	detailSpeed.fill:SetWidth(DETAIL_W)
-
-	detailTrait = CreateFrame("Frame", nil, detail)
-	detailTrait:SetHeight(BADGE_H)
-	detailTrait.label = PaintedText(detailTrait, "small", "muted")
-	detailTrait.label:SetPoint("LEFT", 0, 0)
-	detailTrait.label:SetText(L["Trait"])
-	detailTrait.value = PaintedText(detailTrait, "strong", "text")
-	detailTrait.value:SetPoint("RIGHT", 0, 0)
-	detailTrait.value:SetJustifyH("RIGHT")
-	detailTrait:Hide()
-
-	-- Damage, armour and health, each against a standard beast of the family.
-	detailStats = CreateFrame("Frame", nil, detail)
-	detailStats:SetHeight(STAT_BOX_H)
-	local boxW = math.floor((DETAIL_W - 2 * STAT_BOX_GAP) / 3)
-	for index = 1, 3 do
-		local box = CreateFrame("Frame", nil, detailStats)
-		box:SetSize(boxW, STAT_BOX_H)
-		local background = PaintedTexture(box, "BACKGROUND", "alt")
-		background:SetAllPoints()
-		box.label = PaintedText(box, "small", "muted")
-		box.label:SetPoint("TOP", 0, -5)
-		box.label:SetText(STAT_LABELS[index])
-		box.value = box:CreateFontString(nil, "ARTWORK", Font("strong"))
-		box.value:SetPoint("BOTTOM", 0, 6)
-		box:Hide()
-		detailStatBoxes[index] = box
-	end
-	detailStats:Hide()
-
-	detailDiet = CreateFrame("Frame", nil, detail)
-	detailDiet:SetHeight(BADGE_H)
-	detailDiet.label = PaintedText(detailDiet, "small", "muted")
-	detailDiet.label:SetPoint("LEFT", 0, 0)
-	detailDiet.label:SetText(L["Eats:"])
-	detailDiet.value = PaintedText(detailDiet, "strong", "text")
-	detailDiet.value:SetPoint("LEFT", detailDiet.label, "RIGHT", 4, 0)
-	detailDiet.value:SetPoint("RIGHT", detailDiet, "RIGHT", 0, 0)
-	detailDiet.value:SetJustifyH("LEFT")
-	detailDiet.value:SetWordWrap(false)
-	detailDiet:Hide()
-
-	-- Where the panel's fact comes from, then the line about the table's order.
-	detailSource = SourcePill(detail, true)
-	-- the meaning shares the line, so it can never be wider than the panel
-	detailSource.meaning:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
-	detailHint = PaintedText(detail, "small", "muted")
-	detailHint:SetWidth(DETAIL_W)
-	detailHint:SetJustifyH("LEFT")
-	detailHint:SetWordWrap(true)
-	detailHint:SetText(L["Other beasts are sorted by level."])
-
-	waypointButton = PillButton(detail, DETAIL_W, L["Arrow + pin"], true)
-	waypointButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, BUTTON_H + 8)
-	waypointButton:SetScript("OnClick", function() UI.PlaceWaypoint(ns.state and ns.state.beast) end)
-
-	mapButton = PillButton(detail, DETAIL_W, L["Show on map"], false)
-	mapButton:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 0, 0)
-	mapButton:SetScript("OnClick", function() UI.OpenMap(ns.state and ns.state.beast) end)
+	BuildDetailCard(main, tableTop)
 end
 
 -- The hidden pets page: a list over the sidebar, the chosen pet's steps and
@@ -1566,12 +1616,12 @@ local function SetSpeedPill(row, atk)
 	local fast = type(atk) == "number" and atk > 0 and atk < 2
 	row.speed:SetShown(fast)
 	if not fast then
-		row.name:SetWidth(BEAST_NAME_W)
+		row.name:SetWidth(row.nameBaseW)
 		return
 	end
 	row.speed.label:SetText(SpeedText(atk))
 	row.speed:SetWidth(math.floor((row.speed.label:GetStringWidth() or 0) + 12))
-	row.name:SetWidth(BEAST_NAME_W - row.speed:GetWidth() - 6)
+	row.name:SetWidth(row.nameBaseW - row.speed:GetWidth() - 6)
 	row.speed:ClearAllPoints()
 	row.speed:SetPoint("LEFT", row.name, "LEFT",
 		math.min(row.name:GetStringWidth() or 0, row.name:GetWidth() or 0) + 6, 0)
@@ -1594,7 +1644,6 @@ local function RenderDetailCard(beast)
 	local familyId = record.family
 	local family = familyId and ns.families and ns.families[familyId] or nil
 	local atk = record.atk
-	local above = detailZone
 
 	detailName:SetText(beast.name)
 	local line = {}
@@ -1607,6 +1656,13 @@ local function RenderDetailCard(beast)
 	-- A position the hunter found themselves is theirs, not the data's.
 	detailHint:SetText(beast.seenPosition and L["Position you saw"]
 		or L["Other beasts are sorted by level."])
+
+	-- The portrait and the zone line both fill the header; the stats start under the lower one.
+	SetBeastPortrait(detailPortrait, record, family)
+	detailHeader.ring:SetShown(true)
+	detailHeader:SetHeight(math.max(44,
+		(detailName:GetStringHeight() or 0) + 4 + (detailZone:GetStringHeight() or 0)))
+	local above = detailHeader
 
 	-- Badges: the beast's rarity, then the role its family plays.
 	local badges = {}
@@ -1834,6 +1890,9 @@ function UI.Render()
 			row.name:SetText(name)
 			row.level:SetText(entry.levelText)
 			row.zone:SetText(entry.zoneName or "")
+			if entry.beast then
+				SetBeastPortrait(row.portrait, entry.beast, ns.families and ns.families[entry.beast.family])
+			end
 			SetSpeedPill(row, entry.beast and entry.beast.atk)
 		end
 	end
@@ -1857,6 +1916,9 @@ function UI.Render()
 		detailName:SetText("")
 		detailZone:SetText(L["No beast matches these filters."])
 		detailHint:SetText("")
+		detailPortrait:SetTexture(nil)
+		detailHeader.ring:SetShown(false)
+		detailHeader:SetHeight(44)
 		for _, block in ipairs({ detailBadges, detailSpeed, detailTrait, detailStats, detailDiet, detailSource }) do
 			block:Hide()
 		end
