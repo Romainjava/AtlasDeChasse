@@ -2,6 +2,39 @@
 
 Newest first. *Version française sous chaque version.*
 
+## 0.5.0 - 2026-12-03
+
+### Added
+
+- **Beast faces**: every beast in the list and in the stats card now shows its real face, drawn by the game from the beast's model. The 14 beasts whose model is unknown show their family icon instead.
+- **My pet tab**: a fourth tab puts your current pet against its family (its real attack speed, damage, health and armor, next to the family's modifiers, with its happiness and loyalty), then lists the beasts of the same family that swing faster and that you can tame at your level. Click one to open it in the Abilities tab.
+
+### Fixed
+
+- **The window opens again**: 0.4.0 did not load its interface file in game (`function at line 582 has more than 60 upvalues`), so the Hunter's Atlas window could not open.
+- **Full stats card**: the attack speed, trait, family stats and diet lines of the card did not show; they do now, and the damage, armor and health boxes no longer overlap their labels.
+
+### Français
+
+- **Le visage des bêtes** : chaque bête de la liste et de la fiche montre maintenant son vrai visage, dessiné par le jeu à partir de son modèle. Les 14 bêtes dont le modèle est inconnu affichent l'icône de leur famille.
+- **Onglet Mon familier** : un quatrième onglet compare ton familier actuel à sa famille (sa vraie vitesse d'attaque, ses dégâts, sa vie et son armure, à côté des modificateurs de la famille, avec son bonheur et sa loyauté), puis liste les bêtes de la même famille qui frappent plus vite et que tu peux apprivoiser à ton niveau. Un clic l'ouvre dans l'onglet Techniques.
+- **Correction, la fenêtre s'ouvre à nouveau** : la 0.4.0 ne chargeait pas son fichier d'interface en jeu (`function at line 582 has more than 60 upvalues`), la fenêtre de l'Atlas de chasse ne pouvait donc pas s'ouvrir.
+- **Correction, fiche complète** : la vitesse d'attaque, le trait, les stats de famille et le régime ne s'affichaient pas dans la fiche ; c'est réglé, et les cases Dégâts, Armure et Vie ne chevauchent plus leur titre.
+
+### Deutsch
+
+- **Gesichter der Wildtiere**: jedes Wildtier in der Liste und im Steckbrief zeigt jetzt sein echtes Gesicht, vom Spiel aus seinem Modell gezeichnet. Die 14 Wildtiere ohne bekanntes Modell zeigen das Symbol ihrer Familie.
+- **Reiter Mein Begleiter**: ein vierter Reiter stellt deinen aktuellen Begleiter seiner Familie gegenüber (sein echtes Angriffstempo, Schaden, Gesundheit und Rüstung neben den Modifikatoren der Familie, dazu Zufriedenheit und Treue) und listet die Wildtiere derselben Familie, die schneller zuschlagen und die du auf deiner Stufe zähmen kannst. Ein Klick öffnet sie im Reiter Fähigkeiten.
+- **Behoben, das Fenster öffnet sich wieder**: 0.4.0 lud seine Oberflächendatei im Spiel nicht (`function at line 582 has more than 60 upvalues`), das Fenster des Jägeratlas ließ sich also nicht öffnen.
+- **Behoben, vollständiger Steckbrief**: Angriffstempo, Merkmal, Familienwerte und Futter wurden im Steckbrief nicht angezeigt; jetzt schon, und die Felder Schaden, Rüstung und Gesundheit überdecken ihre Beschriftung nicht mehr.
+
+### Español
+
+- **La cara de las bestias**: cada bestia de la lista y de la ficha muestra ahora su cara real, dibujada por el juego a partir de su modelo. Las 14 bestias cuyo modelo se desconoce muestran el icono de su familia.
+- **Pestaña Mi mascota**: una cuarta pestaña compara tu mascota actual con su familia (su velocidad de ataque real, daño, salud y armadura, junto a los modificadores de la familia, con su felicidad y lealtad) y lista las bestias de la misma familia que atacan más rápido y que puedes domesticar a tu nivel. Un clic la abre en la pestaña Habilidades.
+- **Corregido, la ventana vuelve a abrirse**: la 0.4.0 no cargaba su archivo de interfaz en el juego (`function at line 582 has more than 60 upvalues`), así que la ventana del Atlas del cazador no se podía abrir.
+- **Corregido, ficha completa**: la velocidad de ataque, el rasgo, las estadísticas de familia y la dieta no aparecían en la ficha; ahora sí, y las casillas de daño, armadura y salud ya no tapan su título.
+
 ## 0.4.0 - 2026-12-01
 
 ### Added
