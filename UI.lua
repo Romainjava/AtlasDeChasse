@@ -12,7 +12,7 @@ ns.ui = UI
 -- Measurements (the mock is 880x512)
 -----------------------------------------------------------------------------
 
-local W, H = 880, 546
+local W, H = 960, 546
 local SIDEBAR_W = 230
 local CARD_H = 68
 -- The header holds the title, the strip of every rank, then the rank's line.
@@ -2588,6 +2588,8 @@ UI.kit = {
 	Pill = Pill,
 	SetPillColor = SetPillColor,
 	SetTextColor = SetTextColor,
+	SetTextureColor = SetTextureColor,
+	DIET = DIET,
 	RoundPortrait = RoundPortrait,
 	SetBeastPortrait = SetBeastPortrait,
 	SpeedText = SpeedText,

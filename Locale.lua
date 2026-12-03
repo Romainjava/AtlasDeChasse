@@ -110,20 +110,19 @@ local FRENCH = {
 
 	--- Pet tab (PetView.lua) ---------------------------------------------
 	["My pet"] = "Mon familier",
-	["Your pet against its family"] = "Ton familier face à sa famille",
-	["Speed"] = "Vitesse",
-	["family: %s"] = "famille : %s",
-	["Health / Armor"] = "Vie / Armure",
-	["%s faster tameable at your level"] = "%s plus rapides apprivoisables à ton niveau",
-	["Your pet already swings at %s: only %s is faster."] =
-		"Ton familier frappe déjà à %s : seul %s est plus rapide.",
-	["Your pet already swings at %s: %d beasts are faster."] =
-		"Ton familier frappe déjà à %s : %d bêtes sont plus rapides.",
-	["No faster %s at your level."] = "Pas de %s plus rapide à ton niveau.",
-	["%d beasts under 2.0 s at your level."] = "%d bêtes sous les 2,0 s à ton niveau.",
-	["Unhappy"] = "Mécontent",
-	["Content"] = "Satisfait",
-	["Happy"] = "Heureux",
+	["Search a beast (name or zone)…"] = "Chercher une bête (nom ou zone)…",
+	["Faster"] = "Plus rapides",
+	["Same family"] = "Même famille",
+	["At my level"] = "À mon niveau",
+	["+%d others"] = "+%d autres",
+	["vs"] = "contre",
+	["current"] = "actuel",
+	["Hits / s"] = "Coups / s",
+	["DPS"] = "DPS",
+	["estimated"] = "estimé",
+	["Teaches: %s"] = "Enseigne : %s",
+	["level %s"] = "niv. %s",
+	["Same family: only the speed changes."] = "Même famille : seule la vitesse change.",
 
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Vérifié",
@@ -284,20 +283,19 @@ local GERMAN = {
 
 	--- Pet tab (PetView.lua) ---------------------------------------------
 	["My pet"] = "Mein Begleiter",
-	["Your pet against its family"] = "Dein Begleiter gegen seine Familie",
-	["Speed"] = "Tempo",
-	["family: %s"] = "Familie: %s",
-	["Health / Armor"] = "Gesundheit / Rüstung",
-	["%s faster tameable at your level"] = "Schnellere %s, auf deiner Stufe zähmbar",
-	["Your pet already swings at %s: only %s is faster."] =
-		"Dein Begleiter schlägt bereits alle %s zu: nur %s ist schneller.",
-	["Your pet already swings at %s: %d beasts are faster."] =
-		"Dein Begleiter schlägt bereits alle %s zu: %d Wildtiere sind schneller.",
-	["No faster %s at your level."] = "%s: nichts Schnelleres auf deiner Stufe.",
-	["%d beasts under 2.0 s at your level."] = "%d Wildtiere unter 2,0 s auf deiner Stufe.",
-	["Unhappy"] = "Unglücklich",
-	["Content"] = "Zufrieden",
-	["Happy"] = "Glücklich",
+	["Search a beast (name or zone)…"] = "Wildtier suchen (Name oder Zone)…",
+	["Faster"] = "Schneller",
+	["Same family"] = "Gleiche Familie",
+	["At my level"] = "Auf meiner Stufe",
+	["+%d others"] = "+%d weitere",
+	["vs"] = "gegen",
+	["current"] = "aktuell",
+	["Hits / s"] = "Treffer / s",
+	["DPS"] = "DPS",
+	["estimated"] = "geschätzt",
+	["Teaches: %s"] = "Lehrt: %s",
+	["level %s"] = "Stufe %s",
+	["Same family: only the speed changes."] = "Gleiche Familie: nur das Tempo ändert sich.",
 
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Bestätigt",
@@ -459,20 +457,19 @@ local SPANISH = {
 
 	--- Pet tab (PetView.lua) ---------------------------------------------
 	["My pet"] = "Mi mascota",
-	["Your pet against its family"] = "Tu mascota frente a su familia",
-	["Speed"] = "Velocidad",
-	["family: %s"] = "familia: %s",
-	["Health / Armor"] = "Salud / Armadura",
-	["%s faster tameable at your level"] = "%s más rápidos, domables a tu nivel",
-	["Your pet already swings at %s: only %s is faster."] =
-		"Tu mascota ya ataca cada %s: solo %s es más rápida.",
-	["Your pet already swings at %s: %d beasts are faster."] =
-		"Tu mascota ya ataca cada %s: %d bestias son más rápidas.",
-	["No faster %s at your level."] = "%s: nada más rápido a tu nivel.",
-	["%d beasts under 2.0 s at your level."] = "%d bestias por debajo de 2,0 s a tu nivel.",
-	["Unhappy"] = "Descontento",
-	["Content"] = "Contento",
-	["Happy"] = "Feliz",
+	["Search a beast (name or zone)…"] = "Buscar una bestia (nombre o zona)…",
+	["Faster"] = "Más rápidas",
+	["Same family"] = "Misma familia",
+	["At my level"] = "A mi nivel",
+	["+%d others"] = "+%d más",
+	["vs"] = "contra",
+	["current"] = "actual",
+	["Hits / s"] = "Golpes / s",
+	["DPS"] = "DPS",
+	["estimated"] = "estimado",
+	["Teaches: %s"] = "Enseña: %s",
+	["level %s"] = "nivel %s",
+	["Same family: only the speed changes."] = "Misma familia: solo cambia la velocidad.",
 
 	--- Sources, data date -----------------------------------------------
 	["Verified"] = "Verificado",

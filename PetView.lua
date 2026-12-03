@@ -1,8 +1,11 @@
--- Atlas de chasse · the pet page: the hunter's own beast against its family,
--- then the beasts of that family that swing faster and can be tamed at the
--- hunter's level. It covers the body under the tabs, like the "Here" and hidden
--- pets pages. Every pet value goes through the guarded readers of Pet.lua: a
--- value the client hides or does not give takes its field with it.
+-- Atlas de chasse · the "My pet" page: a duel between the hunter's own beast and
+-- a beast of the wild, stat by stat, over a searchable list of candidates. The
+-- list on the left filters the beasts the way the hunter wants them (faster,
+-- same family, tameable at their level); a click feeds the duel card on the
+-- right, which compares swing, dps, health and armour with bars. It covers the
+-- body under the tabs, like the "Here" and hidden pets pages. Every pet value
+-- goes through the guarded readers of Pet.lua: a value the client hides or does
+-- not give takes its row with it.
 local _, ns = ...
 
 local L = ns.L
@@ -14,26 +17,44 @@ ns.petView = PetView
 
 -- Measurements of the page, in the window's own units.
 local PAD = 18
-local GAP = 12
-local CARD_H = 104
-local PET_CARD_W = 300
-local PORTRAIT = 56
-local BADGE_H = 15
-local BADGE_GAP = 6
-local LIST_HEAD_H = 26
+local GAP = 16
+local LEFT_W = 310
+local SEARCH_H = 24
+local CHIP_H = 22
+local CHIP_GAP = 6
 local ROW_H = 24
-local MAX_ROWS = 8
-local NAME_W = 250
+local MAX_ROWS = 11
 local SPEED_PILL_H = 14
--- The standard beast swing the family is read against.
+local PORTRAIT = 52
+local STAT_ROW_H = 44
+local BAR_H = 6
+local BAR_LINE = 18
+local CENTER_GAP = 52
+-- The standard beast swing the "faster" filter is read against when the pet's
+-- own swing is unknown.
 local STANDARD_SWING = 2
--- What the client calls the three states of a pet's happiness, worst first.
-local HAPPINESS = { L["Unhappy"], L["Content"], L["Happy"] }
+local NAME_W = LEFT_W - 96
+
+local CONTENT_W = kit.pageWidth - 2 * PAD
+local RIGHT_W = CONTENT_W - LEFT_W - GAP
+local BAR_ZONE = math.floor((RIGHT_W - 24) / 2 - CENTER_GAP)
+-- Each side of the duel header keeps clear of the "vs" in the middle.
+local HEADER_TEXT_W = math.floor((RIGHT_W - 24) / 2) - PORTRAIT - 12 - 30
 
 local page, emptyText
-local petCard, petPortrait, petName, petLine, petBadges
-local familyCard, familyRows = nil, {}
-local listCard, listRows, listSummary = nil, {}, nil
+local search = { chips = {}, text = "" }
+local list = { rows = {} }
+local duel = { rows = {} }
+
+-- The three filters of the list, all on until the hunter turns one off, and the
+-- beast the duel shows (the first row until a click picks another).
+local filters = { faster = true, family = true, level = true }
+local selectedId
+-- What the current render read off the pet and the client, so a search keystroke
+-- rebuilds the list without asking the client again.
+local current = {}
+
+local Refilter
 
 -- A plain number, or nothing when the client hid it or gave another type.
 local function Number(value)
@@ -50,32 +71,71 @@ local function PetDamage()
 	return nil
 end
 
--- Every beast of the family that swings faster than `swing` and can be tamed
--- at the hunter's level, fastest first, then the lowest level. Read through
--- Planner.Evaluate, the filter the "Tameable at your level" chip applies.
-local function FasterBeasts(familyId, swing, playerLevel, faction)
-	local found = {}
-	if type(familyId) ~= "number" then return found end
-	for id, beast in pairs(ns.beasts or {}) do
-		if type(beast) == "table" and beast.family == familyId then
-			local atk = beast.atk
-			if type(atk) == "number" and atk > 0 and atk < swing then
-				local entry = ns.Planner.Evaluate(id, beast, {
-					playerLevel = playerLevel,
-					faction = faction,
-					filters = { tameable = true },
-				})
-				if entry then found[#found + 1] = entry end
-			end
-		end
+-- A whole number for display, or nothing when the value is not one.
+local function Round(value)
+	if type(value) ~= "number" then return nil end
+	return math.floor(value + 0.5)
+end
+
+-- The display text of a stat value: its whole number, or "?" when missing.
+local function ValueText(value)
+	if type(value) ~= "number" then return "?" end
+	return tostring(Round(value))
+end
+
+-- One of a family's percentage modifiers, or nil when the data lacks it.
+local function FamilyMod(family, field)
+	if type(family) == "table" and type(family[field]) == "number" then
+		return family[field]
 	end
-	table.sort(found, function(a, b)
-		if a.beast.atk ~= b.beast.atk then return a.beast.atk < b.beast.atk end
-		if a.minLevel ~= b.minLevel then return a.minLevel < b.minLevel end
-		if a.name ~= b.name then return a.name < b.name end
-		return (a.id or 0) < (b.id or 0)
-	end)
-	return found
+	return nil
+end
+
+-- The tamed beast at the hunter's level would carry the pet's figure adjusted by
+-- the two families' modifiers: divide the current family's out, multiply the
+-- target's in.
+local function Estimate(petValue, targetFamily, currentFamily, field)
+	if type(petValue) ~= "number" then return nil end
+	local target = FamilyMod(targetFamily, field) or 0
+	local base = FamilyMod(currentFamily, field) or 0
+	return petValue * (1 + target / 100) / (1 + base / 100)
+end
+
+-- Text folded for a case- and accent-insensitive search (ns.Fold, Themes.lua).
+local function Fold(text)
+	if type(text) ~= "string" then return "" end
+	return ns.Fold and ns.Fold(text) or text:lower()
+end
+
+local function Matches(entry, query)
+	if query == "" then return true end
+	return Fold(entry.name):find(query, 1, true) ~= nil
+		or Fold(entry.zoneName):find(query, 1, true) ~= nil
+end
+
+-- "Griffe 4": the client's name for an ability and the rank it teaches.
+local function AbilityText(ability, rank)
+	local name = (ability and (ability.localName or ability.en)) or "?"
+	if rank then return name .. " " .. rank end
+	return name
+end
+
+-- Everything one beast teaches, read off the planner's reverse index.
+local function TeachText(id)
+	local names = {}
+	for _, teach in ipairs(ns.Planner and ns.Planner.Teaches(id) or {}) do
+		names[#names + 1] = AbilityText(teach.ability, teach.rank)
+	end
+	return table.concat(names, ", ")
+end
+
+-- What a family eats, in the client's language (the window's own diet labels).
+local function DietText(family)
+	local foods = {}
+	for _, key in ipairs(family and family.diet or {}) do
+		if kit.DIET[key] then foods[#foods + 1] = kit.DIET[key] end
+	end
+	return table.concat(foods, ", ")
 end
 
 -- The pill a fast beast shows after its name: its swing, and the name column
@@ -84,33 +144,20 @@ local function SetSpeedPill(row, atk)
 	local fast = type(atk) == "number" and atk > 0 and atk < STANDARD_SWING
 	row.speed:SetShown(fast)
 	if not fast then
-		row.name:SetWidth(NAME_W)
+		row.name:SetWidth(row.nameBaseW)
 		return
 	end
 	row.speed.label:SetText(kit.SpeedText(atk))
 	row.speed:SetWidth(math.floor((row.speed.label:GetStringWidth() or 0) + 12))
-	row.name:SetWidth(NAME_W - row.speed:GetWidth() - 6)
+	row.name:SetWidth(row.nameBaseW - row.speed:GetWidth() - 6)
 	row.speed:ClearAllPoints()
 	row.speed:SetPoint("LEFT", row.name, "LEFT",
-		math.min(row.name:GetStringWidth() or 0, NAME_W) + 6, 0)
-end
-
--- The one line under the list: what the pet already swings at, and how far the
--- family goes faster at the hunter's level.
-local function SummaryText(familyName, swing, count, firstName)
-	if count == 0 then return L["No faster %s at your level."]:format(familyName) end
-	if not swing then return L["%d beasts under 2.0 s at your level."]:format(count) end
-	local speed = kit.SpeedText(swing)
-	if count == 1 then
-		return L["Your pet already swings at %s: only %s is faster."]:format(speed, firstName)
-	end
-	return L["Your pet already swings at %s: %d beasts are faster."]:format(speed, count)
+		math.min(row.name:GetStringWidth() or 0, row.name:GetWidth() or 0) + 6, 0)
 end
 
 -- A card of the page: the panel colour inside a one-pixel rim.
-local function Panel(parent, width, height)
+local function PanelBox(parent)
 	local card = CreateFrame("Frame", nil, parent)
-	card:SetSize(width, height)
 	local edge = kit.PaintedTexture(card, "BACKGROUND", "line", nil, -1)
 	edge:SetPoint("TOPLEFT", -1, 1)
 	edge:SetPoint("BOTTOMRIGHT", 1, -1)
@@ -119,112 +166,120 @@ local function Panel(parent, width, height)
 	return card
 end
 
--- The hunter's pet: its face in an accent ring, its name, family, level and
--- role, then the badges the client can fill.
-local function BuildPetCard(parent)
-	local card = Panel(parent, PET_CARD_W, CARD_H)
-	card:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -16)
+-- The search row: an edit box and the three filter chips, from the right.
+local function BuildSearch(parent)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -12)
+	row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -PAD, -12)
+	row:SetHeight(SEARCH_H)
+	search.row = row
 
-	local holder = CreateFrame("Frame", nil, card)
-	holder:SetSize(PORTRAIT, PORTRAIT)
-	holder:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -20)
-	local ring = holder:CreateTexture(nil, "BACKGROUND")
-	ring:SetTexture(kit.disc)
-	ring:SetAllPoints()
-	kit.PaintVertex(ring, "accent")
-	petPortrait = holder:CreateTexture(nil, "ARTWORK")
-	petPortrait:SetPoint("TOPLEFT", 2, -2)
-	petPortrait:SetPoint("BOTTOMRIGHT", -2, 2)
-	if holder.CreateMaskTexture and petPortrait.AddMaskTexture then
-		local mask = holder:CreateMaskTexture()
-		mask:SetTexture(kit.disc, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-		mask:SetAllPoints(petPortrait)
-		pcall(petPortrait.AddMaskTexture, petPortrait, mask)
+	local box = CreateFrame("EditBox", nil, row)
+	box:SetHeight(SEARCH_H)
+	box:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+	box:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+	box:SetAutoFocus(false)
+	box:EnableMouse(true)
+	if box.SetMaxLetters then box:SetMaxLetters(48) end
+	if box.SetTextInsets then box:SetTextInsets(9, 9, 0, 0) end
+	if box.SetFontObject then pcall(box.SetFontObject, box, kit.Font("body")) end
+	local background = kit.PaintedTexture(box, "BACKGROUND", "panel")
+	background:SetAllPoints()
+	local edge = kit.PaintedTexture(box, "BACKGROUND", "line", nil, -1)
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+
+	local placeholder = box:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+	placeholder:SetPoint("LEFT", 9, 0)
+	placeholder:SetPoint("RIGHT", box, "RIGHT", -9, 0)
+	placeholder:SetJustifyH("LEFT")
+	placeholder:SetWordWrap(false)
+	placeholder:SetText(L["Search a beast (name or zone)…"])
+	search.box = box
+	search.placeholder = placeholder
+
+	local function RefreshPlaceholder()
+		placeholder:SetShown((search.text == "") and not search.focused)
 	end
+	box:SetScript("OnEditFocusGained", function()
+		search.focused = true
+		RefreshPlaceholder()
+	end)
+	box:SetScript("OnEditFocusLost", function()
+		search.focused = false
+		RefreshPlaceholder()
+	end)
+	box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+	box:SetScript("OnTextChanged", function(self)
+		search.text = self:GetText() or ""
+		RefreshPlaceholder()
+		Refilter()
+	end)
+	placeholder:Show()
 
-	local textW = PET_CARD_W - 16 - PORTRAIT - 30
-	petName = kit.PaintedText(card, "title", "text")
-	petName:SetPoint("TOPLEFT", holder, "TOPRIGHT", 14, -4)
-	petName:SetWidth(textW)
-	petName:SetJustifyH("LEFT")
-	petName:SetWordWrap(false)
-	petLine = kit.PaintedText(card, "small", "muted")
-	petLine:SetPoint("TOPLEFT", petName, "BOTTOMLEFT", 0, -4)
-	petLine:SetWidth(textW)
-	petLine:SetJustifyH("LEFT")
-	petLine:SetWordWrap(true)
-
-	petBadges = CreateFrame("Frame", nil, card)
-	petBadges:SetHeight(BADGE_H)
-	petBadges:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -10)
-	for index = 1, 2 do
-		local badge = CreateFrame("Frame", nil, petBadges)
-		badge:SetHeight(BADGE_H)
-		local background = kit.PaintedTexture(badge, "BACKGROUND", "alt")
-		background:SetAllPoints()
-		badge.label = kit.PaintedText(badge, "label", "muted")
-		badge.label:SetPoint("CENTER", 0, 0)
-		badge:Hide()
-		petBadges[index] = badge
+	local definitions = {
+		{ key = "faster", label = L["Faster"] },
+		{ key = "family", label = L["Same family"] },
+		{ key = "level", label = L["At my level"] },
+	}
+	local total = 0
+	for index, definition in ipairs(definitions) do
+		local chip = CreateFrame("Button", nil, row)
+		chip:SetHeight(CHIP_H)
+		chip.key = definition.key
+		chip.pill = kit.Pill(chip, "BACKGROUND")
+		chip.hover = kit.Pill(chip, "HIGHLIGHT")
+		chip.label = chip:CreateFontString(nil, "ARTWORK", kit.Font("label"))
+		chip.label:SetPoint("CENTER", 0, 0)
+		chip.label:SetText(definition.label)
+		chip.width = math.max(58, math.floor((chip.label:GetStringWidth() or 0) + 24))
+		chip:SetWidth(chip.width)
+		chip:SetScript("OnClick", function(self)
+			filters[self.key] = not filters[self.key]
+			PetView.Paint()
+			Refilter()
+		end)
+		search.chips[index] = chip
+		total = total + chip.width + (index > 1 and CHIP_GAP or 0)
 	end
-	return card
+	local offset = 0
+	for index = #definitions, 1, -1 do
+		local chip = search.chips[index]
+		chip:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+		offset = offset + chip.width + CHIP_GAP
+	end
+	box:SetPoint("RIGHT", row, "RIGHT", -(total + GAP), 0)
 end
 
--- The pet against its family: its swing, its damage, its health and armour,
--- each beside what the family gives or takes.
-local function BuildFamilyCard(parent, width)
-	local card = Panel(parent, width, CARD_H)
-	card:SetPoint("TOPLEFT", petCard, "TOPRIGHT", GAP, 0)
-	card.title = kit.PaintedText(card, "label", "muted")
-	card.title:SetPoint("TOPLEFT", 14, -12)
-	card.title:SetText(L["Your pet against its family"])
-	for index = 1, 3 do
-		local row = CreateFrame("Frame", nil, card)
-		row:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -(32 + (index - 1) * 22))
-		row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, -(32 + (index - 1) * 22))
-		row:SetHeight(18)
-		row.label = kit.PaintedText(row, "small", "muted")
-		row.label:SetPoint("LEFT", 0, 0)
-		row.label:SetWidth(108)
-		row.label:SetJustifyH("LEFT")
-		row.value = row:CreateFontString(nil, "ARTWORK", kit.Font("strong"))
-		row.value:SetPoint("LEFT", 116, 0)
-		row.value:SetWidth(140)
-		row.value:SetJustifyH("LEFT")
-		row.hint = kit.PaintedText(row, "small", "muted")
-		row.hint:SetPoint("LEFT", 262, 0)
-		row.hint:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-		row.hint:SetJustifyH("LEFT")
-		row:Hide()
-		familyRows[index] = row
-	end
-	return card
-end
-
--- The beasts of the family that swing faster: one clickable row each, the same
--- row the abilities table draws, and the summary line under the card.
-local function BuildListCard(parent, width)
-	local card = Panel(parent, width, LIST_HEAD_H + ROW_H)
-	card:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -(16 + CARD_H + GAP))
-	card.title = kit.PaintedText(card, "label", "text")
-	card.title:SetPoint("TOPLEFT", 16, -11)
+-- The results list: one clickable row per beast, then a count of the rest.
+local function BuildList(parent)
+	local card = PanelBox(parent)
+	card:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -(12 + SEARCH_H + GAP))
+	card:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", PAD, 14)
+	card:SetWidth(LEFT_W)
+	list.card = card
 
 	for index = 1, MAX_ROWS do
 		local row = CreateFrame("Button", nil, card)
 		row:SetHeight(ROW_H)
-		row:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -(LIST_HEAD_H + (index - 1) * ROW_H))
-		row:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, -(LIST_HEAD_H + (index - 1) * ROW_H))
+		row:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -((index - 1) * ROW_H))
+		row:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, -((index - 1) * ROW_H))
 		local hover = kit.PaintedTexture(row, "HIGHLIGHT", "text", 0.05)
 		hover:SetAllPoints()
+		row.selected = row:CreateTexture(nil, "BACKGROUND")
+		row.selected:SetAllPoints()
+		row.selected:Hide()
 		row.portrait = row:CreateTexture(nil, "ARTWORK")
-		row.portrait:SetPoint("LEFT", 16, 0)
+		row.portrait:SetPoint("LEFT", 10, 0)
 		row.portrait:SetSize(20, 20)
 		kit.RoundPortrait(row, row.portrait)
 		row.name = row:CreateFontString(nil, "ARTWORK", kit.Font("strong"))
-		row.name:SetPoint("LEFT", 44, 0)
+		row.name:SetPoint("LEFT", 36, 0)
 		row.name:SetWidth(NAME_W)
 		row.name:SetJustifyH("LEFT")
 		row.name:SetWordWrap(false)
+		row.nameBaseW = NAME_W
 		row.speed = CreateFrame("Frame", nil, row)
 		row.speed:SetHeight(SPEED_PILL_H)
 		row.speed.pill = kit.Pill(row.speed, "BACKGROUND")
@@ -232,29 +287,380 @@ local function BuildListCard(parent, width)
 		row.speed.label:SetPoint("CENTER", 0, 0)
 		row.speed:Hide()
 		row.level = row:CreateFontString(nil, "ARTWORK", kit.Font("body"))
-		row.level:SetPoint("LEFT", 600, 0)
-		row.level:SetWidth(48)
+		row.level:SetPoint("RIGHT", -10, 0)
+		row.level:SetWidth(46)
 		row.level:SetJustifyH("RIGHT")
-		row.zone = row:CreateFontString(nil, "ARTWORK", kit.Font("body"))
-		row.zone:SetPoint("LEFT", 664, 0)
-		row.zone:SetPoint("RIGHT", row, "RIGHT", -16, 0)
-		row.zone:SetJustifyH("LEFT")
-		row.zone:SetWordWrap(false)
+		row.level:SetWordWrap(false)
 		row:SetScript("OnClick", function(self)
-			if self.teach and ns.FocusRank then
-				ns.FocusRank(self.teach.ability.key, self.teach.rank, self.id)
+			if self.id then
+				selectedId = self.id
+				Refilter()
 			end
 		end)
 		row:Hide()
-		listRows[index] = row
+		list.rows[index] = row
 	end
 
-	listSummary = kit.PaintedText(parent, "small", "muted")
-	listSummary:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 2, -9)
-	listSummary:SetWidth(width - 4)
-	listSummary:SetJustifyH("LEFT")
-	listSummary:SetWordWrap(true)
-	return card
+	list.more = kit.PaintedText(card, "small", "muted")
+	list.more:SetPoint("TOPLEFT", card, "TOPLEFT", 36, -(MAX_ROWS * ROW_H))
+	list.more:SetWidth(LEFT_W - 46)
+	list.more:SetJustifyH("LEFT")
+	list.more:Hide()
+
+	list.empty = kit.PaintedText(card, "small", "muted")
+	list.empty:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -10)
+	list.empty:SetWidth(LEFT_W - 32)
+	list.empty:SetJustifyH("LEFT")
+	list.empty:SetWordWrap(true)
+	list.empty:SetText(L["No beast matches these filters."])
+	list.empty:Hide()
+end
+
+-- The duel card: the pet and the beast face to face, then four bars, a note
+-- when both share a family, and the footer with what the beast teaches.
+local function BuildDuel(parent)
+	local card = PanelBox(parent)
+	card:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD + LEFT_W + GAP, -(12 + SEARCH_H + GAP))
+	card:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -PAD, 14)
+	duel.card = card
+
+	local header = CreateFrame("Frame", nil, card)
+	header:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -12)
+	header:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -12)
+	header:SetHeight(PORTRAIT)
+	duel.header = header
+
+	local petHolder = CreateFrame("Frame", nil, header)
+	petHolder:SetSize(PORTRAIT, PORTRAIT)
+	petHolder:SetPoint("LEFT", 0, 0)
+	local petRing = petHolder:CreateTexture(nil, "BACKGROUND")
+	petRing:SetTexture(kit.disc)
+	petRing:SetAllPoints()
+	kit.PaintVertex(petRing, "accent")
+	duel.petPortrait = petHolder:CreateTexture(nil, "ARTWORK")
+	duel.petPortrait:SetPoint("TOPLEFT", 2, -2)
+	duel.petPortrait:SetPoint("BOTTOMRIGHT", -2, 2)
+	kit.RoundPortrait(petHolder, duel.petPortrait)
+	duel.petName = card:CreateFontString(nil, "ARTWORK", kit.Font("name"))
+	duel.petName:SetPoint("TOPLEFT", petHolder, "TOPRIGHT", 12, -4)
+	duel.petName:SetWidth(HEADER_TEXT_W)
+	duel.petName:SetJustifyH("LEFT")
+	duel.petName:SetWordWrap(false)
+	duel.petLine = card:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+	duel.petLine:SetPoint("TOPLEFT", duel.petName, "BOTTOMLEFT", 0, -4)
+	duel.petLine:SetWidth(HEADER_TEXT_W)
+	duel.petLine:SetJustifyH("LEFT")
+	duel.petLine:SetWordWrap(false)
+
+	local targetHolder = CreateFrame("Frame", nil, header)
+	targetHolder:SetSize(PORTRAIT, PORTRAIT)
+	targetHolder:SetPoint("RIGHT", 0, 0)
+	local targetRing = targetHolder:CreateTexture(nil, "BACKGROUND")
+	targetRing:SetTexture(kit.disc)
+	targetRing:SetAllPoints()
+	kit.PaintVertex(targetRing, "alt")
+	duel.targetPortrait = targetHolder:CreateTexture(nil, "ARTWORK")
+	duel.targetPortrait:SetPoint("TOPLEFT", 2, -2)
+	duel.targetPortrait:SetPoint("BOTTOMRIGHT", -2, 2)
+	kit.RoundPortrait(targetHolder, duel.targetPortrait)
+	duel.targetName = card:CreateFontString(nil, "ARTWORK", kit.Font("name"))
+	duel.targetName:SetPoint("TOPRIGHT", targetHolder, "TOPLEFT", -12, -4)
+	duel.targetName:SetWidth(HEADER_TEXT_W)
+	duel.targetName:SetJustifyH("RIGHT")
+	duel.targetName:SetWordWrap(false)
+	duel.targetLine = card:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+	duel.targetLine:SetPoint("TOPRIGHT", duel.targetName, "BOTTOMRIGHT", 0, -4)
+	duel.targetLine:SetWidth(HEADER_TEXT_W)
+	duel.targetLine:SetJustifyH("RIGHT")
+	duel.targetLine:SetWordWrap(false)
+
+	duel.vs = card:CreateFontString(nil, "ARTWORK", kit.Font("label"))
+	duel.vs:SetPoint("CENTER", header, "CENTER", 0, 0)
+	duel.vs:SetText(L["vs"])
+
+	local top = 12 + PORTRAIT + 16
+	for index = 1, 4 do
+		local row = CreateFrame("Frame", nil, card)
+		row:SetHeight(STAT_ROW_H)
+		row:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -(top + (index - 1) * STAT_ROW_H))
+		row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -(top + (index - 1) * STAT_ROW_H))
+		row.label = row:CreateFontString(nil, "ARTWORK", kit.Font("label"))
+		row.label:SetPoint("CENTER", row, "TOP", 0, -(BAR_LINE + BAR_H / 2))
+		row.tag = row:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+		row.tag:SetPoint("TOP", row.label, "BOTTOM", 0, -2)
+		row.tag:Hide()
+		row.petValue = row:CreateFontString(nil, "ARTWORK", kit.Font("strong"))
+		row.petValue:SetPoint("TOPRIGHT", row, "TOP", -CENTER_GAP, 0)
+		row.petValue:SetJustifyH("RIGHT")
+		row.targetValue = row:CreateFontString(nil, "ARTWORK", kit.Font("strong"))
+		row.targetValue:SetPoint("TOPLEFT", row, "TOP", CENTER_GAP, 0)
+		row.targetValue:SetJustifyH("LEFT")
+		row.delta = row:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+		row.delta:SetPoint("LEFT", row.targetValue, "RIGHT", 6, 0)
+		row.delta:SetJustifyH("LEFT")
+		row.petBar = row:CreateTexture(nil, "BACKGROUND")
+		row.petBar:SetHeight(BAR_H)
+		row.petBar:SetPoint("TOPRIGHT", row, "TOP", -CENTER_GAP, -BAR_LINE)
+		row.targetBar = row:CreateTexture(nil, "BACKGROUND")
+		row.targetBar:SetHeight(BAR_H)
+		row.targetBar:SetPoint("TOPLEFT", row, "TOP", CENTER_GAP, -BAR_LINE)
+		row:Hide()
+		duel.rows[index] = row
+	end
+
+	duel.same = kit.PaintedText(card, "small", "muted")
+	duel.same:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -(top + 4 * STAT_ROW_H + 4))
+	duel.same:SetWidth(RIGHT_W - 24)
+	duel.same:SetJustifyH("LEFT")
+	duel.same:SetWordWrap(true)
+	duel.same:SetText(L["Same family: only the speed changes."])
+	duel.same:Hide()
+
+	local footer = CreateFrame("Frame", nil, card)
+	footer:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 12)
+	footer:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 12)
+	footer:SetHeight(22)
+	duel.waypoint = CreateFrame("Button", nil, footer)
+	duel.waypoint:SetHeight(22)
+	duel.waypoint.pill = kit.Pill(duel.waypoint, "BACKGROUND")
+	duel.waypoint.hover = kit.Pill(duel.waypoint, "HIGHLIGHT")
+	duel.waypoint.label = duel.waypoint:CreateFontString(nil, "ARTWORK", kit.Font("label"))
+	duel.waypoint.label:SetPoint("CENTER", 0, 0)
+	duel.waypoint.label:SetText(L["Arrow + pin"])
+	duel.waypoint:SetWidth(math.floor((duel.waypoint.label:GetStringWidth() or 0) + 24))
+	duel.waypoint:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
+	duel.waypoint:SetScript("OnClick", function()
+		if duel.target and ns.ui.PlaceWaypoint then ns.ui.PlaceWaypoint(duel.target) end
+	end)
+	duel.footer = footer:CreateFontString(nil, "ARTWORK", kit.Font("small"))
+	duel.footer:SetPoint("LEFT", 0, 0)
+	duel.footer:SetPoint("RIGHT", duel.waypoint, "LEFT", -10, 0)
+	duel.footer:SetJustifyH("LEFT")
+	duel.footer:SetWordWrap(false)
+
+	duel.empty = kit.PaintedText(card, "small", "muted")
+	duel.empty:SetPoint("CENTER", card, "CENTER", 0, 0)
+	duel.empty:SetWidth(RIGHT_W - 40)
+	duel.empty:SetJustifyH("CENTER")
+	duel.empty:SetWordWrap(true)
+	duel.empty:SetText(L["No beast matches these filters."])
+	duel.empty:Hide()
+end
+
+-- No beast to show: the duel card keeps its panel, emptied.
+local function HideDuel()
+	duel.petName:SetText("")
+	duel.petLine:SetText("")
+	duel.targetName:SetText("")
+	duel.targetLine:SetText("")
+	duel.petPortrait:SetTexture(nil)
+	duel.targetPortrait:SetTexture(nil)
+	for _, row in ipairs(duel.rows) do row:Hide() end
+	duel.same:Hide()
+	duel.footer:SetText("")
+	duel.waypoint:Hide()
+	duel.target = nil
+	duel.empty:Show()
+end
+
+-- The duel: the two identities, then the four bars normalised to the larger of
+-- the two values. A figure the client hides shows "?" and keeps its target off.
+local function RenderDuel(entry)
+	local target = entry.beast or {}
+	local targetFamily = ns.families and ns.families[target.family] or nil
+	local petFamily = current.family
+	local swing = current.swing
+	local targetSwing = (type(target.atk) == "number" and target.atk > 0) and target.atk or STANDARD_SWING
+
+	duel.target = entry
+	duel.petName:SetText(current.pet.name or current.familyName or L["Pet"])
+	local petParts = {}
+	if current.familyName then petParts[#petParts + 1] = current.familyName end
+	if current.pet.level then petParts[#petParts + 1] = L["level %d"]:format(current.pet.level) end
+	petParts[#petParts + 1] = L["current"]
+	duel.petLine:SetText(table.concat(petParts, " · "))
+
+	duel.targetName:SetText(entry.name or "?")
+	local targetParts = {}
+	if target.family then targetParts[#targetParts + 1] = ns.Pet.DisplayName(target.family) end
+	if entry.levelText then targetParts[#targetParts + 1] = L["level %s"]:format(entry.levelText) end
+	if entry.zoneName and entry.zoneName ~= "" then targetParts[#targetParts + 1] = entry.zoneName end
+	duel.targetLine:SetText(table.concat(targetParts, " · "))
+
+	if type(SetPortraitTexture) == "function" then
+		pcall(SetPortraitTexture, duel.petPortrait, "pet")
+	elseif current.family and (current.family.icon or current.family.iconId) then
+		duel.petPortrait:SetTexture(current.family.icon or current.family.iconId)
+	end
+	kit.SetBeastPortrait(duel.targetPortrait, target, targetFamily)
+
+	local low, high = PetDamage()
+	local average = (low and high) and (low + high) / 2 or nil
+	local health = Number(Guard(UnitHealthMax, "pet"))
+	local armor = Number(Guard(UnitArmor, "pet"))
+	local petDps = (average and swing) and average / swing or nil
+	local targetDps
+	if average and targetFamily then
+		local targetMod = FamilyMod(targetFamily, "dmg") or 0
+		local currentMod = FamilyMod(petFamily, "dmg") or 0
+		targetDps = average * (1 + targetMod / 100) / (1 + currentMod / 100) / targetSwing
+	end
+	local targetHealth = Estimate(health, targetFamily, petFamily, "health")
+	local targetArmor = Estimate(armor, targetFamily, petFamily, "armor")
+
+	local rows = {
+		{
+			label = L["Hits / s"],
+			petValue = (swing and swing > 0) and 1 / swing or nil,
+			targetValue = 1 / targetSwing,
+			petText = swing and kit.SpeedText(swing) or "?",
+			targetText = kit.SpeedText(targetSwing),
+		},
+		{
+			label = L["DPS"],
+			tag = L["estimated"],
+			petValue = petDps,
+			targetValue = targetDps,
+			petText = ValueText(petDps),
+			targetText = ValueText(targetDps),
+		},
+		{
+			label = L["Health"],
+			petValue = health,
+			targetValue = targetHealth,
+			petText = ValueText(health),
+			targetText = ValueText(targetHealth),
+		},
+		{
+			label = L["Armor"],
+			petValue = armor,
+			targetValue = targetArmor,
+			petText = ValueText(armor),
+			targetText = ValueText(targetArmor),
+		},
+	}
+
+	for index, row in ipairs(duel.rows) do
+		local data = rows[index]
+		row:Show()
+		row.label:SetText(data.label)
+		row.tag:SetShown(data.tag ~= nil)
+		if data.tag then row.tag:SetText(data.tag) end
+		row.petValue:SetText(data.petText)
+		local hasPet = data.petValue ~= nil
+		local targetShown = hasPet and data.targetValue ~= nil
+		row.targetValue:SetShown(targetShown)
+		if targetShown then row.targetValue:SetText(data.targetText) end
+		local deltaText, tone
+		if hasPet and data.targetValue then
+			deltaText, tone = kit.SignedPercent(Round((data.targetValue / data.petValue - 1) * 100))
+		end
+		row.delta:SetShown(deltaText ~= nil)
+		if deltaText then row.delta:SetText(deltaText) end
+		row.deltaTone = tone
+		row.targetTone = tone or "muted"
+		local maxValue = math.max(data.petValue or 0, data.targetValue or 0)
+		local draw = hasPet and maxValue > 0
+		row.petBar:SetShown(draw)
+		row.targetBar:SetShown(draw and data.targetValue ~= nil)
+		if draw then
+			row.petBar:SetWidth(math.max(1, math.floor(BAR_ZONE * data.petValue / maxValue + 0.5)))
+			if data.targetValue then
+				row.targetBar:SetWidth(math.max(1, math.floor(BAR_ZONE * data.targetValue / maxValue + 0.5)))
+			end
+		end
+	end
+
+	duel.same:SetShown(target.family ~= nil and target.family == current.familyId)
+
+	local teach = TeachText(entry.id)
+	local diet = DietText(targetFamily)
+	duel.footer:SetText(L["Teaches: %s"]:format(teach ~= "" and teach or "—")
+		.. " · " .. L["Eats:"] .. " " .. (diet ~= "" and diet or "—"))
+	duel.waypoint:SetShown(entry.map ~= nil and entry.x ~= nil and entry.y ~= nil)
+	duel.empty:Hide()
+end
+
+-- Every beast the filters keep, fastest first, then the lowest level. The
+-- "tameable at your level" filter is the same rule Planner.Evaluate applies.
+local function BuildFound()
+	local found = {}
+	local swing = current.swing or STANDARD_SWING
+	local familyId = current.familyId
+	local query = Fold(search.text)
+	for id, beast in pairs(ns.beasts or {}) do
+		if type(beast) == "table" then
+			local atk = beast.atk
+			local keep = true
+			if filters.faster then
+				keep = type(atk) == "number" and atk > 0 and atk < swing
+			end
+			if keep and filters.family then
+				keep = type(familyId) == "number" and beast.family == familyId
+			end
+			if keep then
+				local entry = ns.Planner.Evaluate(id, beast, {
+					playerLevel = current.level,
+					faction = current.faction,
+					filters = filters.level and { tameable = true } or {},
+				})
+				if entry and Matches(entry, query) then found[#found + 1] = entry end
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		local left, right = a.beast.atk or STANDARD_SWING, b.beast.atk or STANDARD_SWING
+		if left ~= right then return left < right end
+		if a.minLevel ~= b.minLevel then return a.minLevel < b.minLevel end
+		if a.name ~= b.name then return a.name < b.name end
+		return (a.id or 0) < (b.id or 0)
+	end)
+	return found
+end
+
+-- Rebuilds the list and the duel from the filters and the search box. Called by
+-- the search keystroke, a chip click, a row click and the page's own render.
+function Refilter()
+	if not (list.card and duel.card and current.pet) then return end
+	local found = BuildFound()
+	local total = #found
+	local shown = math.min(total, MAX_ROWS)
+	local chosen
+	if selectedId then
+		for index = 1, shown do
+			if found[index].id == selectedId then chosen = found[index] end
+		end
+	end
+	if not chosen and shown > 0 then chosen = found[1] end
+	selectedId = chosen and chosen.id or nil
+
+	for index, row in ipairs(list.rows) do
+		local entry = found[index]
+		row.entry = entry
+		row:SetShown(entry ~= nil)
+		if entry then
+			row.id = entry.id
+			row.name:SetText(entry.name)
+			row.level:SetText(entry.levelText or "")
+			kit.SetBeastPortrait(row.portrait, entry.beast, ns.families and ns.families[entry.beast.family])
+			SetSpeedPill(row, entry.beast.atk)
+		else
+			row.id = nil
+		end
+	end
+
+	list.empty:SetShown(total == 0)
+	if total > shown then
+		list.more:SetText(L["+%d others"]:format(total - shown))
+		list.more:ClearAllPoints()
+		list.more:SetPoint("TOPLEFT", list.card, "TOPLEFT", 36, -(shown * ROW_H + 4))
+		list.more:Show()
+	else
+		list.more:Hide()
+	end
+
+	if chosen then RenderDuel(chosen) else HideDuel() end
+	PetView.Paint()
 end
 
 function PetView.Build()
@@ -264,133 +670,16 @@ function PetView.Build()
 	page = kit.cover(UI.frame, "bg")
 	page:SetPoint("TOPLEFT", UI.frame, "TOPLEFT", 1, -kit.pageTop)
 	page:SetPoint("BOTTOMRIGHT", UI.frame, "BOTTOMRIGHT", -1, 1)
-	local contentW = kit.pageWidth - 2 * PAD
-	petCard = BuildPetCard(page)
-	familyCard = BuildFamilyCard(page, contentW - PET_CARD_W - GAP)
-	listCard = BuildListCard(page, contentW)
 	emptyText = kit.PaintedText(page, "small", "muted")
 	emptyText:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -20)
-	emptyText:SetWidth(contentW)
+	emptyText:SetWidth(kit.pageWidth - 2 * PAD)
 	emptyText:SetJustifyH("LEFT")
 	emptyText:SetWordWrap(true)
 	emptyText:Hide()
+	BuildSearch(page)
+	BuildList(page)
+	BuildDuel(page)
 	return page
-end
-
--- The pet card: its face, name, family line and the badges.
-local function RenderPet(pet, family)
-	local familyName = pet.familyId and ns.Pet.DisplayName(pet.familyId) or nil
-	petName:SetText(pet.name or familyName or L["Pet"])
-	local line = {}
-	if familyName then line[#line + 1] = familyName end
-	if pet.level then line[#line + 1] = L["level %d"]:format(pet.level) end
-	local role = family and kit.Roles[family.role]
-	if role then line[#line + 1] = role end
-	petLine:SetText(table.concat(line, " · "))
-
-	local badges = {}
-	local happiness = Number(Guard(GetPetHappiness))
-	if happiness and HAPPINESS[happiness] then badges[#badges + 1] = HAPPINESS[happiness] end
-	if pet.loyalty then badges[#badges + 1] = L["Loyalty %s"]:format(pet.loyalty) end
-	local x = 0
-	for index, badge in ipairs(petBadges) do
-		local text = badges[index]
-		badge:SetShown(text ~= nil)
-		if text then
-			badge.label:SetText(text)
-			badge:SetWidth(math.floor((badge.label:GetStringWidth() or 0) + 14))
-			badge:ClearAllPoints()
-			badge:SetPoint("TOPLEFT", petBadges, "TOPLEFT", x, 0)
-			x = x + badge:GetWidth() + BADGE_GAP
-		end
-	end
-	petBadges:SetShown(#badges > 0)
-
-	if type(SetPortraitTexture) == "function" then
-		pcall(SetPortraitTexture, petPortrait, "pet")
-	elseif family and (family.icon or family.iconId) then
-		petPortrait:SetTexture(family.icon or family.iconId)
-	end
-end
-
--- The family card: each figure the client gives, beside the family's own.
-local function RenderFamily(family, swing)
-	if not family then
-		familyCard:Hide()
-		return
-	end
-	familyCard:Show()
-	local rows = {}
-	if swing then
-		rows[#rows + 1] = {
-			label = L["Speed"],
-			value = kit.SpeedText(swing),
-			tone = swing < STANDARD_SWING and "ok" or "muted",
-			hint = L["family: %s"]:format(kit.SpeedText(STANDARD_SWING)),
-		}
-	end
-	local low, high = PetDamage()
-	if low and high then
-		local modifier, tone = kit.SignedPercent(family.dmg)
-		rows[#rows + 1] = {
-			label = L["Damage"],
-			value = ("%d - %d"):format(low, high),
-			hint = modifier and L["family: %s"]:format(modifier) or nil,
-			hintTone = tone,
-		}
-	end
-	local health = Number(Guard(UnitHealthMax, "pet"))
-	local armor = Number(Guard(UnitArmor, "pet"))
-	if health or armor then
-		local modifier, tone = kit.SignedPercent(family.health)
-		rows[#rows + 1] = {
-			label = L["Health / Armor"],
-			value = (health and tostring(health) or "?") .. " / " .. (armor and tostring(armor) or "?"),
-			hint = modifier and L["family: %s"]:format(modifier) or nil,
-			hintTone = tone,
-		}
-	end
-	for index, row in ipairs(familyRows) do
-		local data = rows[index]
-		row:SetShown(data ~= nil)
-		if data then
-			row.label:SetText(data.label)
-			row.value:SetText(data.value)
-			row.value.tone = data.tone or "text"
-			row.hint:SetText(data.hint or "")
-			row.hint.tone = data.hintTone or "muted"
-		end
-	end
-end
-
--- The list card: the faster beasts of the family, then the summary line.
-local function RenderList(familyId, familyName, family, swing, level, faction)
-	if not family then
-		listCard:Hide()
-		listSummary:Hide()
-		return
-	end
-	listCard:Show()
-	listCard.title:SetText(L["%s faster tameable at your level"]:format(familyName))
-	local found = FasterBeasts(familyId, swing or STANDARD_SWING, level, faction)
-	local shown = math.min(#found, MAX_ROWS)
-	listCard:SetHeight(LIST_HEAD_H + math.max(1, shown) * ROW_H)
-	for index, row in ipairs(listRows) do
-		local entry = found[index]
-		row.entry = entry
-		row:SetShown(entry ~= nil)
-		if entry then
-			row.id = entry.id
-			row.name:SetText(entry.name)
-			row.level:SetText(entry.levelText or "")
-			row.zone:SetText(entry.zoneName or "")
-			kit.SetBeastPortrait(row.portrait, entry.beast, ns.families and ns.families[entry.beast.family])
-			SetSpeedPill(row, entry.beast.atk)
-			row.teach = ns.Planner.Teaches(entry.id)[1]
-		end
-	end
-	listSummary:SetText(SummaryText(familyName, swing, #found, found[1] and found[1].name))
-	listSummary:Show()
 end
 
 function PetView.Render(open)
@@ -405,46 +694,84 @@ function PetView.Render(open)
 	local pet = state.pet or {}
 	local familyId = pet.familyId
 	local family = familyId and ns.families and ns.families[familyId] or nil
-	local familyName = familyId and ns.Pet.DisplayName(familyId) or L["Pet"]
+	local familyName = familyId and ns.Pet.DisplayName(familyId) or nil
 	local level = ns.PlayerLevel and ns.PlayerLevel() or nil
 	local swing = Number(Guard(UnitAttackSpeed, "pet"))
 	local faction = ns.PlayerFaction and ns.PlayerFaction() or nil
 
 	if not pet.exists then
 		kit.SetHeader(L["My pet"], "", L["No pet out — bring out your pet to see what it can learn."])
-		for _, block in ipairs({ petCard, familyCard, listCard, listSummary }) do block:Hide() end
+		search.row:Hide()
+		list.card:Hide()
+		duel.card:Hide()
 		emptyText:SetText(L["No pet out — bring out your pet to see what it can learn."])
 		emptyText:Show()
 		return
 	end
 	emptyText:Hide()
+	search.row:Show()
+	list.card:Show()
+	duel.card:Show()
 
 	local header = {}
 	if familyName then header[#header + 1] = familyName end
 	if pet.level then header[#header + 1] = L["level %d"]:format(pet.level) end
 	kit.SetHeader(L["My pet"], "", table.concat(header, " · "))
 
-	petCard:Show()
-	RenderPet(pet, family)
-	RenderFamily(family, swing)
-	RenderList(familyId, familyName, family, swing, level, faction)
+	current.pet = pet
+	current.familyId = familyId
+	current.family = family
+	current.familyName = familyName
+	current.level = level
+	current.faction = faction
+	current.swing = swing
+
+	Refilter()
 end
 
--- The tones read off the data and the pet: the family card's figures, the
--- list's rows and their speed pills.
+-- The tones read off the filters and the duel: chips, selection, bars and the
+-- delta beside the target's value. Paint runs after every render and on a theme
+-- switch, so the whole page repaints at once.
 function PetView.Paint()
 	if not page then return end
-	for _, row in ipairs(familyRows) do
-		kit.SetTextColor(row.value, row.value.tone or "text")
-		kit.SetTextColor(row.hint, row.hint.tone or "muted")
+	if search.box then kit.SetTextColor(search.box, "text") end
+	if search.placeholder then kit.SetTextColor(search.placeholder, "muted") end
+	for _, chip in ipairs(search.chips) do
+		local on = filters[chip.key]
+		kit.SetPillColor(chip.pill, on and "accent" or "alt")
+		kit.SetPillColor(chip.hover, "text", 0.08)
+		kit.SetTextColor(chip.label, on and "onAccent" or "dim")
 	end
-	for _, row in ipairs(listRows) do
+	for _, row in ipairs(list.rows) do
+		local chosen = row.id ~= nil and row.id == selectedId
+		row.selected:SetShown(chosen)
+		if chosen then kit.SetTextureColor(row.selected, "accent", 0.10) end
 		if row.entry then
 			kit.SetTextColor(row.name, "npc")
 			kit.SetTextColor(row.level, "dim")
-			kit.SetTextColor(row.zone, "place")
 			kit.SetPillColor(row.speed.pill, "ok", 0.16)
 			kit.SetTextColor(row.speed.label, "ok")
 		end
 	end
+	kit.SetTextColor(duel.petName, "text")
+	kit.SetTextColor(duel.petLine, "muted")
+	kit.SetTextColor(duel.vs, "accent")
+	kit.SetTextColor(duel.targetName, "npc")
+	kit.SetTextColor(duel.targetLine, "place")
+	for _, row in ipairs(duel.rows) do
+		if row:IsShown() then
+			kit.SetTextColor(row.label, "muted")
+			kit.SetTextColor(row.tag, "dim")
+			kit.SetTextColor(row.petValue, "text")
+			kit.SetTextColor(row.targetValue, "text")
+			kit.SetTextColor(row.delta, row.deltaTone or "muted")
+			kit.SetTextureColor(row.petBar, "accent")
+			kit.SetTextureColor(row.targetBar, row.targetTone or "muted")
+		end
+	end
+	kit.SetTextColor(duel.same, "muted")
+	kit.SetTextColor(duel.footer, "dim")
+	kit.SetPillColor(duel.waypoint.pill, "alt")
+	kit.SetPillColor(duel.waypoint.hover, "text", 0.08)
+	kit.SetTextColor(duel.waypoint.label, "dim")
 end
