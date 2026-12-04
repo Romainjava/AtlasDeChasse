@@ -420,21 +420,21 @@ local function BuildDuel(parent)
 	footer:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 12, 12)
 	footer:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 12)
 	footer:SetHeight(22)
-	duel.waypoint = CreateFrame("Button", nil, footer)
-	duel.waypoint:SetHeight(22)
-	duel.waypoint.pill = kit.Pill(duel.waypoint, "BACKGROUND")
-	duel.waypoint.hover = kit.Pill(duel.waypoint, "HIGHLIGHT")
-	duel.waypoint.label = duel.waypoint:CreateFontString(nil, "ARTWORK", kit.Font("label"))
-	duel.waypoint.label:SetPoint("CENTER", 0, 0)
-	duel.waypoint.label:SetText(L["Arrow + pin"])
-	duel.waypoint:SetWidth(math.floor((duel.waypoint.label:GetStringWidth() or 0) + 24))
-	duel.waypoint:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
-	duel.waypoint:SetScript("OnClick", function()
-		if duel.target and ns.ui.PlaceWaypoint then ns.ui.PlaceWaypoint(duel.target) end
+	duel.mapButton = CreateFrame("Button", nil, footer)
+	duel.mapButton:SetHeight(22)
+	duel.mapButton.pill = kit.Pill(duel.mapButton, "BACKGROUND")
+	duel.mapButton.hover = kit.Pill(duel.mapButton, "HIGHLIGHT")
+	duel.mapButton.label = duel.mapButton:CreateFontString(nil, "ARTWORK", kit.Font("label"))
+	duel.mapButton.label:SetPoint("CENTER", 0, 0)
+	duel.mapButton.label:SetText(L["Show on map"])
+	duel.mapButton:SetWidth(math.floor((duel.mapButton.label:GetStringWidth() or 0) + 24))
+	duel.mapButton:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
+	duel.mapButton:SetScript("OnClick", function()
+		if duel.target and ns.ui.OpenMap then ns.ui.OpenMap(duel.target) end
 	end)
 	duel.footer = footer:CreateFontString(nil, "ARTWORK", kit.Font("small"))
 	duel.footer:SetPoint("LEFT", 0, 0)
-	duel.footer:SetPoint("RIGHT", duel.waypoint, "LEFT", -10, 0)
+	duel.footer:SetPoint("RIGHT", duel.mapButton, "LEFT", -10, 0)
 	duel.footer:SetJustifyH("LEFT")
 	duel.footer:SetWordWrap(false)
 
@@ -458,7 +458,7 @@ local function HideDuel()
 	for _, row in ipairs(duel.rows) do row:Hide() end
 	duel.same:Hide()
 	duel.footer:SetText("")
-	duel.waypoint:Hide()
+	duel.mapButton:Hide()
 	duel.target = nil
 	duel.empty:Show()
 end
@@ -577,7 +577,7 @@ local function RenderDuel(entry)
 	local diet = DietText(targetFamily)
 	duel.footer:SetText(L["Teaches: %s"]:format(teach ~= "" and teach or "—")
 		.. " · " .. L["Eats:"] .. " " .. (diet ~= "" and diet or "—"))
-	duel.waypoint:SetShown(entry.map ~= nil and entry.x ~= nil and entry.y ~= nil)
+	duel.mapButton:SetShown(entry.map ~= nil)
 	duel.empty:Hide()
 end
 
@@ -588,6 +588,10 @@ local function BuildFound()
 	local swing = current.swing or STANDARD_SWING
 	local familyId = current.familyId
 	local query = Fold(search.text)
+	-- A name the hunter types comes before the level: the level part of the
+	-- "At my level" filter then steps aside, so a beast above their level still
+	-- shows, marked as such in the list.
+	local levelCap = filters.level and query == "" and current.level or nil
 	for id, beast in pairs(ns.beasts or {}) do
 		if type(beast) == "table" then
 			local atk = beast.atk
@@ -600,7 +604,7 @@ local function BuildFound()
 			end
 			if keep then
 				local entry = ns.Planner.Evaluate(id, beast, {
-					playerLevel = current.level,
+					playerLevel = levelCap,
 					faction = current.faction,
 					filters = filters.level and { tameable = true } or {},
 				})
@@ -734,6 +738,9 @@ end
 -- switch, so the whole page repaints at once.
 function PetView.Paint()
 	if not page then return end
+	-- A beast above the hunter's level shows only while the search text hides
+	-- the level filter: its level then reads in the warning tone.
+	local overLevel = filters.level and Fold(search.text) ~= "" and current.level ~= nil
 	if search.box then kit.SetTextColor(search.box, "text") end
 	if search.placeholder then kit.SetTextColor(search.placeholder, "muted") end
 	for _, chip in ipairs(search.chips) do
@@ -747,8 +754,9 @@ function PetView.Paint()
 		row.selected:SetShown(chosen)
 		if chosen then kit.SetTextureColor(row.selected, "accent", 0.10) end
 		if row.entry then
+			local above = overLevel and (row.entry.minLevel or 0) > current.level
 			kit.SetTextColor(row.name, "npc")
-			kit.SetTextColor(row.level, "dim")
+			kit.SetTextColor(row.level, above and "danger" or "dim")
 			kit.SetPillColor(row.speed.pill, "ok", 0.16)
 			kit.SetTextColor(row.speed.label, "ok")
 		end
@@ -771,7 +779,7 @@ function PetView.Paint()
 	end
 	kit.SetTextColor(duel.same, "muted")
 	kit.SetTextColor(duel.footer, "dim")
-	kit.SetPillColor(duel.waypoint.pill, "alt")
-	kit.SetPillColor(duel.waypoint.hover, "text", 0.08)
-	kit.SetTextColor(duel.waypoint.label, "dim")
+	kit.SetPillColor(duel.mapButton.pill, "alt")
+	kit.SetPillColor(duel.mapButton.hover, "text", 0.08)
+	kit.SetTextColor(duel.mapButton.label, "dim")
 end
