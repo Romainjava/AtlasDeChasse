@@ -9,6 +9,7 @@
 --   AtlasDeChasseDB.seen[npcId] =
 --     { name = "<localized>", locale = "frFR" / "deDE" / "esES" / "esMX",
 --       family = 5, levelMin = 7, levelMax = 8, class = "rare",
+--       aliveAt = <time>, deadAt = <time>,
 --       spots = { { map, x, y, t } } }
 --   AtlasDeChasseDB.tamed[npcId] =
 --     { ranks = { spellId, ... }, family = 5, level = 7, t = <time> }
@@ -16,7 +17,8 @@
 -- The name and the position need the hunter to stand next to the beast; its
 -- family, its level and how rare it is are read from any distance. A tame says
 -- one thing more: a freshly tamed beast knows the ranks it teaches, so reading
--- its spellbook tells what that beast can give.
+-- its spellbook tells what that beast can give. A rare keeps two stamps more,
+-- aliveAt and deadAt: when the hunter last met it alive and when dead.
 --
 -- Nothing here reads a secret value: every client read is guarded and skipped
 -- silently, so a target in combat or in an instance simply teaches nothing.
@@ -87,6 +89,18 @@ function Discovery.Seen(npcId)
 	local record = store and store[npcId]
 	if type(record) == "table" then return record end
 	return nil
+end
+
+-- When the hunter last met this rare alive and when dead, in time() seconds:
+-- nil for a beast that is not rare or was never seen, and a nil half for one
+-- the hunter met only alive or only dead.
+function Discovery.RareTimes(npcId)
+	local record = Discovery.Seen(npcId)
+	if not record then return nil end
+	local aliveAt = type(record.aliveAt) == "number" and record.aliveAt or nil
+	local deadAt = type(record.deadAt) == "number" and record.deadAt or nil
+	if not aliveAt and not deadAt then return nil end
+	return aliveAt, deadAt
 end
 
 -- The tames the account has done, created on first use (EnsureDB also makes it).
@@ -247,6 +261,20 @@ local function Classification(unit)
 	return nil
 end
 
+-- A rare worth the two stamps: the data says so, or the client's own
+-- classification does.
+local function IsRare(beast, class)
+	return beast.rare == true or class == "rare" or class == "rareelite"
+end
+
+-- Whether the unit is dead right now, or nil when the client keeps the answer
+-- to itself.
+local function Dead(unit)
+	local value = Guard(UnitIsDead, unit)
+	if type(value) ~= "boolean" or Secret(value) then return nil end
+	return value
+end
+
 -- What the client tells about a beast wherever it stands. Each read is guarded:
 -- a secret value or a missing one simply records nothing.
 local function UnitFacts(unit)
@@ -361,6 +389,21 @@ end
 -- One unit, and the merge the window reads
 -----------------------------------------------------------------------------
 
+-- The two stamps of a rare: the unit says whether the hunter met it alive or
+-- dead, and a value the client hides stamps nothing.
+local function RememberRare(record, unit)
+	if type(record) ~= "table" then return end
+	local dead = Dead(unit)
+	if dead == nil then return end
+	local t = Now()
+	if not t then return end
+	if dead then
+		record.deadAt = t
+	else
+		record.aliveAt = t
+	end
+end
+
 -- Watches one unit ("target", "mouseover") and stores what it teaches. The name
 -- and the position need the unit close by; the family, the level and the
 -- classification are read from any distance. Returns what was new, nil when the
@@ -398,6 +441,9 @@ function Discovery.Watch(unit)
 		class = facts.class,
 		map = map, x = x, y = y, t = Now(),
 	})
+	-- A rare keeps the moment the hunter met it alive or dead, written even when
+	-- the sighting itself teaches nothing new.
+	if IsRare(beast, facts.class) then RememberRare(store[npcId], unit) end
 	if not learnedName and not learnedSpot and not learnedFacts then return nil end
 
 	return {

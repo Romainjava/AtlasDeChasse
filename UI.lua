@@ -658,6 +658,12 @@ local function BuildDetailCard(main, tableTop)
 		badge:Hide()
 		detailBadges[index] = badge
 	end
+	-- When the hunter last met the beast alive or dead, under its badges.
+	detailBadges.seen = PaintedText(detail, "small", "muted")
+	detailBadges.seen:SetWidth(DETAIL_W)
+	detailBadges.seen:SetJustifyH("LEFT")
+	detailBadges.seen:SetWordWrap(false)
+	detailBadges.seen:Hide()
 
 	-- Attack speed: the figure over a thin bar, then the trait behind it.
 	detailSpeed = CreateFrame("Frame", nil, detail)
@@ -1640,6 +1646,27 @@ local function Stack(block, above, gap)
 	block:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -gap)
 end
 
+-- A stamp read the way the hunter lives it: minutes under the hour, hours under
+-- two days, days beyond.
+local function AgoText(seconds)
+	if seconds < 60 then return L["just now"] end
+	if seconds < 3600 then return L["%d min ago"]:format(math.floor(seconds / 60)) end
+	if seconds < 172800 then return L["%d h ago"]:format(math.floor(seconds / 3600)) end
+	return L["%d d ago"]:format(math.floor(seconds / 86400))
+end
+
+-- When the hunter last met this rare alive or dead, in the words the card uses;
+-- nil when the atlas has no stamp, so the card keeps its old height.
+local function SeenText(aliveAt, deadAt)
+	if not aliveAt and not deadAt then return nil end
+	local now = type(time) == "function" and time() or nil
+	if not now then return nil end
+	local parts = {}
+	if aliveAt then parts[#parts + 1] = L["seen alive %s"]:format(AgoText(now - aliveAt)) end
+	if deadAt then parts[#parts + 1] = L["seen dead %s"]:format(AgoText(now - deadAt)) end
+	return table.concat(parts, " · ")
+end
+
 -- The stats card: what the selected beast is, how fast it swings, what its
 -- family gives and takes, and what it eats. A field the data lacks takes its
 -- row with it.
@@ -1690,6 +1717,20 @@ local function RenderDetailCard(beast)
 		detailBadges:SetWidth(x - BADGE_GAP)
 		Stack(detailBadges, above, 8)
 		above = detailBadges
+	end
+
+	-- When the hunter last met this rare, alive or dead: the discovery store
+	-- keeps the two stamps, and a beast it never saw keeps the line off.
+	local aliveAt, deadAt
+	if ns.Discovery and ns.Discovery.RareTimes then
+		aliveAt, deadAt = ns.Discovery.RareTimes(beast.id)
+	end
+	local seen = SeenText(aliveAt, deadAt)
+	detailBadges.seen:SetText(seen or "")
+	detailBadges.seen:SetShown(seen ~= nil)
+	if seen then
+		Stack(detailBadges.seen, above, 8)
+		above = detailBadges.seen
 	end
 
 	-- Attack speed: the figure over a bar that fills as the beast gets faster.
@@ -1926,6 +1967,7 @@ function UI.Render()
 		for _, block in ipairs({ detailBadges, detailSpeed, detailTrait, detailStats, detailDiet, detailSource }) do
 			block:Hide()
 		end
+		detailBadges.seen:Hide()
 		waypointButton:Hide()
 		mapButton:Hide()
 	end
