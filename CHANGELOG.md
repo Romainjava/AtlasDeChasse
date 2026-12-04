@@ -2,6 +2,38 @@
 
 Newest first. *Version française sous chaque version.*
 
+## 0.5.1 - 2026-12-04
+
+### Added
+
+- **When you last met a rare**: the atlas notes when you target or point at a rare beast alive or dead, and its stats card says so: "seen alive 3 h ago · seen dead 25 min ago". The gap between the two gives you an idea of its respawn.
+
+### Changed
+
+- **My pet, search past your level**: typing a name in the search box now also finds the beasts above your level, even with At my level on; their level shows in red. Hidden pets such as Ta'shkal can be found this way. Without search text the list stays as before.
+
+### Fixed
+
+- **My pet, map button**: the duel card's Arrow + pin button did nothing useful on this client; it is now Show on map, which opens the world map on the beast with the atlas's own point.
+
+### Français
+
+- **Dernière rencontre avec un rare** : l'atlas note quand tu cibles ou survoles un rare vivant ou mort, et sa fiche l'indique : « vu vivant il y a 3 h · mort il y a 25 min ». L'écart entre les deux donne une idée de son temps de réapparition.
+- **Mon familier, recherche au-delà de ton niveau** : taper un nom dans la recherche trouve aussi les bêtes au-dessus de ton niveau, même avec À mon niveau actif ; leur niveau s'affiche en rouge. Les familiers cachés comme Ta'shkal se trouvent ainsi. Sans texte, la liste ne change pas.
+- **Correction, bouton de carte de Mon familier** : le bouton Flèche + repère du duel ne servait à rien sur ce client ; il devient Montrer sur la carte, qui ouvre la carte du monde sur la bête avec le point de l'atlas.
+
+### Deutsch
+
+- **Letzte Begegnung mit einem seltenen Wildtier**: der Atlas merkt sich, wann du ein seltenes Wildtier lebend oder tot anvisierst oder mit der Maus berührst, und sein Steckbrief zeigt es: „lebend gesehen vor 3 Std. · tot gesehen vor 25 Min.“. Der Abstand zwischen beiden gibt eine Idee von seiner Wiederkehrzeit.
+- **Mein Begleiter, Suche über deine Stufe hinaus**: ein eingetippter Name findet jetzt auch Wildtiere über deiner Stufe, selbst mit Auf meiner Stufe; ihre Stufe steht in Rot. So findest du versteckte Begleiter wie Ta'shkal. Ohne Suchtext bleibt die Liste wie bisher.
+- **Behoben, Kartenknopf bei Mein Begleiter**: der Knopf für Pfeil und Markierung im Duell bewirkte auf diesem Client nichts Brauchbares; er heißt jetzt Auf der Karte zeigen und öffnet die Weltkarte beim Wildtier mit dem Punkt des Atlas.
+
+### Español
+
+- **Último encuentro con un raro**: el atlas anota cuándo seleccionas o señalas una bestia rara viva o muerta, y su ficha lo indica: «visto vivo hace 3 h · visto muerto hace 25 min». La diferencia entre ambos da una idea de su tiempo de reaparición.
+- **Mi mascota, búsqueda por encima de tu nivel**: escribir un nombre en la búsqueda encuentra también las bestias por encima de tu nivel, incluso con A mi nivel activo; su nivel aparece en rojo. Así se encuentran las mascotas ocultas como Ta'shkal. Sin texto, la lista no cambia.
+- **Corregido, botón de mapa de Mi mascota**: el botón de flecha y marca del duelo no servía en este cliente; ahora es Mostrar en el mapa, que abre el mapa del mundo en la bestia con el punto del atlas.
+
 ## 0.5.0 - 2026-12-03
 
 ### Added
