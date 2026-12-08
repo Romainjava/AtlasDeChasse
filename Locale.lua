@@ -195,6 +195,7 @@ local FRENCH = {
 	["Petopia"] = "Petopia",
 	["HunterPetJournal"] = "HunterPetJournal",
 	["Wowhead"] = "Wowhead",
+	["Beastmaster"] = "Beastmaster",
 }
 
 local GERMAN = {
@@ -375,6 +376,7 @@ local GERMAN = {
 	["Petopia"] = "Petopia",
 	["HunterPetJournal"] = "HunterPetJournal",
 	["Wowhead"] = "Wowhead",
+	["Beastmaster"] = "Beastmaster",
 }
 
 local SPANISH = {
@@ -555,6 +557,7 @@ local SPANISH = {
 	["Petopia"] = "Petopia",
 	["HunterPetJournal"] = "HunterPetJournal",
 	["Wowhead"] = "Wowhead",
+	["Beastmaster"] = "Beastmaster",
 }
 
 local TABLES = { fr = FRENCH, de = GERMAN, es = SPANISH }

@@ -149,6 +149,7 @@ local SOURCES = {
 	petopia = { token = "muted", label = "Petopia", meaning = "site source" },
 	hpj = { token = "muted", label = "HunterPetJournal", meaning = "site source" },
 	wowhead = { token = "muted", label = "Wowhead", meaning = "site source" },
+	beastmaster = { token = "muted", label = "Beastmaster", meaning = "site source" },
 }
 local LEGEND_SOURCES = { "verified", "seen", "petopia" }
 

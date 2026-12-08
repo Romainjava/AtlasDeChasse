@@ -490,6 +490,7 @@ function Planner.Source(npcId, spellID)
 	if beast.verified then return "verified" end
 	if beast.spotsSrc == "ingame" then return "seen" end
 	if beast.spotsSrc == "wowhead" then return "wowhead" end
+	if beast.spotsSrc == "beastmaster" then return "beastmaster" end
 	return beast.src
 end
 
