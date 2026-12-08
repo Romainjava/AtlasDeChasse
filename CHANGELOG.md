@@ -2,6 +2,28 @@
 
 Newest first. *Version française sous chaque version.*
 
+## 0.5.2 - 2026-12-08
+
+### Added
+
+- **Beastmaster Forever data source**: [beastmaster.io/forever](https://beastmaster.io/forever/) now enriches the dataset alongside Petopia, HunterPetJournal and Wowhead, with its own `"Beastmaster"` source pill in the window.
+- **More beasts, coordinates and portraits**: 13 new teacher beasts (+14 teacher links, including *Kackle*, *Carrodin*, *Searing Lava Spider* and *Enormous Crustacean*), 18 new map spots including the last two unplaced open-world teachers (*Zopilote* in Tanaris and *Methuselah Crab* in Swamp of Sorrows), 4 missing beast faces (*Kackle*, *Carrodin*, *Gharrik*, *Zopilote*) and 7 fallback attack speeds.
+
+### Français
+
+- **Source de données Beastmaster Forever** : [beastmaster.io/forever](https://beastmaster.io/forever/) enrichit désormais la base aux côtés de Petopia, HunterPetJournal et Wowhead, avec sa propre pastille de source « Beastmaster » dans la fenêtre.
+- **Plus de bêtes, de coordonnées et de portraits** : 13 nouvelles bêtes enseignantes (+14 liens enseignants, dont *Kackle*, *Carrodin*, *Searing Lava Spider* et *Enormous Crustacean*), 18 nouveaux points sur la carte dont les deux dernières bêtes extérieures sans position (*Zopilote* à Tanaris et *Methuselah Crab* au Marais des Chagrins), 4 portraits manquants (*Kackle*, *Carrodin*, *Gharrik*, *Zopilote*) et 7 vitesses d'attaque complétées.
+
+### Deutsch
+
+- **Datenquelle Beastmaster Forever**: [beastmaster.io/forever](https://beastmaster.io/forever/) ergänzt nun die Datenbank neben Petopia, HunterPetJournal und Wowhead, mit eigenem Quellen-Hinweis „Beastmaster“ im Fenster.
+- **Mehr Wildtiere, Koordinaten und Porträts**: 13 neue lehrende Wildtiere (+14 Lehrer-Einträge, darunter *Kackle*, *Carrodin*, *Searing Lava Spider* und *Enormous Crustacean*), 18 neue Kartenpunkte einschließlich der letzten beiden offenen Wildtiere ohne Position (*Zopilote* in Tanaris und *Methuselah Crab* in den Sümpfen des Elends), 4 fehlende Porträts (*Kackle*, *Carrodin*, *Gharrik*, *Zopilote*) und 7 ergänzte Angriffstempi.
+
+### Español
+
+- **Fuente de datos Beastmaster Forever**: [beastmaster.io/forever](https://beastmaster.io/forever/) enriquece ahora la base junto a Petopia, HunterPetJournal y Wowhead, con su propia etiqueta de fuente «Beastmaster» en la ventana.
+- **Más bestias, coordenadas y retratos**: 13 nuevas bestias maestras (+14 enlaces de enseñanza, entre ellas *Kackle*, *Carrodin*, *Searing Lava Spider* y *Enormous Crustacean*), 18 nuevos puntos en el mapa incluidas las dos últimas bestias de mundo abierto sin posición (*Zopilote* en Tanaris y *Methuselah Crab* en Pantano de las Penas), 4 retratos faltantes (*Kackle*, *Carrodin*, *Gharrik*, *Zopilote*) y 7 velocidades de ataque completadas.
+
 ## 0.5.1 - 2026-12-04
 
 ### Added
