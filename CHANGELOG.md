@@ -2,6 +2,35 @@
 
 Newest first. *Version française sous chaque version.*
 
+## 0.5.3 - 2026-12-12
+
+### Added
+
+- **Font selector & LibSharedMedia-3.0 support**: pick your font live (no `/reload`) from the gear menu (or minimap right-click) or with `/atlas font <name>`. Offers `Auto`, `Inter`, your client's native WoW fonts, and any fonts registered in `LibSharedMedia-3.0` (Details, Plater, WeakAuras, ElvUI, SharedMedia…) with a live preview in the menu.
+
+### Fixed
+
+- **Korean and Chinese clients (`koKR`, `zhCN`, `zhTW`)**: `Auto` now uses the client's native game font (`STANDARD_TEXT_FONT`, paired with `2002B` bold on Korean clients) instead of forcing `Inter`, so localized spell, zone, pet and beast names display properly out of the box (including in beast alert toasts). Latin and Cyrillic clients keep `Inter` by default.
+- **Menu hover readability**: hovering an entry in the Themes, Font or Family menus now highlights it softly instead of covering the label.
+
+### Français
+
+- **Sélecteur de police et support LibSharedMedia-3.0** : change de police à chaud (sans `/reload`) depuis le menu engrenage (ou clic droit sur la minicarte) ou via `/atlas font <nom>`. Propose `Auto`, `Inter`, les polices natives de ton client WoW ainsi que toutes les polices enregistrées dans `LibSharedMedia-3.0` (Details, Plater, WeakAuras, ElvUI, SharedMedia…) avec aperçu direct dans le menu.
+- **Correction, clients coréen et chinois (`koKR`, `zhCN`, `zhTW`)** : le mode `Auto` utilise désormais la police native du jeu (`STANDARD_TEXT_FONT`, avec `2002B` en gras sur client coréen) au lieu de forcer `Inter`, afin que les noms localisés des sorts, zones, familiers et bêtes s'affichent correctement dès le lancement (y compris dans les alertes). Les clients latins et cyrilliques conservent `Inter` par défaut.
+- **Correction, lisibilité au survol des menus** : survoler une entrée dans les menus Thèmes, Police ou Familles applique désormais un voile léger au lieu de masquer le texte.
+
+### Deutsch
+
+- **Schriftart-Auswahl & LibSharedMedia-3.0-Unterstützung**: wähle deine Schriftart live (ohne `/reload`) über das Zahnradmenü (oder Rechtsklick auf die Minikarte) oder mit `/atlas font <Name>`. Bietet `Auto`, `Inter`, die nativen WoW-Schriftarten deines Clients sowie alle in `LibSharedMedia-3.0` registrierten Schriftarten (Details, Plater, WeakAuras, ElvUI, SharedMedia…) mit direkter Vorschau im Menü.
+- **Behoben, koreanische und chinesische Clients (`koKR`, `zhCN`, `zhTW`)**: `Auto` nutzt nun die native Spielschriftart des Clients (`STANDARD_TEXT_FONT`, mit `2002B` fett auf koreanischen Clients) statt `Inter` zu erzwingen, sodass lokalisierte Zauber-, Zonen-, Begleiter- und Wildtiernamen direkt korrekt angezeigt werden (auch in den Wildtier-Alarmen). Lateinische und kyrillische Clients behalten standardmäßig `Inter`.
+- **Behoben, Lesbarkeit beim Überfahren von Menüs**: das Überfahren eines Eintrags in den Menüs Designs, Schriftart oder Familien hebt ihn nun dezent hervor, ohne die Beschriftung zu verdecken.
+
+### Español
+
+- **Selector de fuente y soporte para LibSharedMedia-3.0**: cambia de fuente en directo (sin `/reload`) desde el menú de engranaje (o clic derecho en el minimapa) o con `/atlas font <nombre>`. Incluye `Auto`, `Inter`, las fuentes nativas de tu cliente de WoW y cualquier fuente registrada en `LibSharedMedia-3.0` (Details, Plater, WeakAuras, ElvUI, SharedMedia…) con vista previa directa en el menú.
+- **Corregido, clientes coreano y chino (`koKR`, `zhCN`, `zhTW`)**: el modo `Auto` usa ahora la fuente nativa del juego (`STANDARD_TEXT_FONT`, combinada con `2002B` negrita en clientes coreanos) en lugar de forzar `Inter`, para que los nombres localizados de habilidades, zonas, mascotas y bestias se muestren correctamente desde el primer momento (también en las alertas). Los clientes latinos y cirílicos mantienen `Inter` por defecto.
+- **Corregido, legibilidad al pasar el cursor en los menús**: pasar el ratón sobre una opción de los menús Temas, Fuente o Familias la resalta suavemente en lugar de tapar el texto.
+
 ## 0.5.2 - 2026-12-08
 
 ### Added
