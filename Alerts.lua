@@ -12,7 +12,6 @@ local Guard = ns.Pet.Guard
 local Discovery = ns.Discovery
 local Planner = ns.Planner
 
-local MEDIA = "Interface\\AddOns\\AtlasDeChasse\\Media\\Fonts\\"
 local DEFAULT_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local TOAST_SECONDS = 5
 -- The order the lines print in: what to tame first, then what waits for a pet
@@ -205,12 +204,6 @@ local toasted = {} -- [npcId] = true once this session
 
 local HideToast
 
-local function ApplyFont(text, face, size, template)
-	local ok, loaded = pcall(text.SetFont, text, MEDIA .. face, size, "")
-	if ok and loaded ~= false then return end
-	pcall(text.SetFontObject, text, template)
-end
-
 -- The colours are taken from the theme each time the toast shows, so a theme
 -- switched in the window applies to the next toast.
 local function PaintToast()
@@ -263,12 +256,10 @@ local function BuildToast()
 	toastIcon:SetSize(22, 22)
 	toastIcon:SetPoint("LEFT", 10, 0)
 
-	toastText = toast:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	toastText = toast:CreateFontString(nil, "ARTWORK", ns.Font and ns.Font("name") or "GameFontNormal")
 	toastText:SetPoint("TOPLEFT", toastIcon, "TOPRIGHT", 8, 4)
-	ApplyFont(toastText, "Inter-Regular.ttf", 13, "GameFontNormal")
-	toastHint = toast:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	toastHint = toast:CreateFontString(nil, "ARTWORK", ns.Font and ns.Font("small") or "GameFontHighlightSmall")
 	toastHint:SetPoint("TOPLEFT", toastText, "BOTTOMLEFT", 0, -2)
-	ApplyFont(toastHint, "Inter-Regular.ttf", 11, "GameFontHighlightSmall")
 
 	toast:SetScript("OnMouseUp", function(_, button)
 		if button and button ~= "LeftButton" then return end

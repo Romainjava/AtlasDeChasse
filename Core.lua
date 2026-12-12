@@ -6,6 +6,7 @@ local L = ns.L
 local DB_NAME = "AtlasDeChasseDB"
 local CHAR_DB_NAME = "AtlasDeChasseCharDB"
 local DEFAULT_THEME = "crepuscule"
+local DEFAULT_FONT = "auto"
 -- French puts a space before the colon, German and Spanish do not.
 local CHAT_PREFIX = "|cffe6ba66" .. L["Hunter's Atlas"] .. "|r" .. (ns.lang == "fr" and " : " or ": ")
 
@@ -46,6 +47,7 @@ function ns.EnsureDB()
 	if type(_G[DB_NAME]) ~= "table" then _G[DB_NAME] = {} end
 	local db = _G[DB_NAME]
 	if type(db.theme) ~= "string" then db.theme = DEFAULT_THEME end
+	if type(db.font) ~= "string" or db.font == "" then db.font = DEFAULT_FONT end
 	if type(db.minimap) ~= "table" then db.minimap = {} end
 	if type(db.minimap.angle) ~= "number" then db.minimap.angle = 200 end
 	if type(db.minimap.hide) ~= "boolean" then db.minimap.hide = false end
@@ -64,6 +66,7 @@ function ns.EnsureDB()
 	local theme = ns.Theme(db.theme) or ns.Theme(DEFAULT_THEME)
 	ns.theme = theme.key
 	ns.activeTheme = theme
+	if ns.ApplyFont then ns.ApplyFont(db.font) end
 end
 
 -----------------------------------------------------------------------------
@@ -290,6 +293,42 @@ function ns.ToggleThemeMenu()
 	if ns.ui and ns.ui.ToggleThemeMenu then ns.ui.ToggleThemeMenu() end
 end
 
+local function BuiltinFontNames()
+	local names = {}
+	local choices, sharedCount = ns.FontChoices()
+	for _, choice in ipairs(choices) do
+		if choice.source == "builtin" then
+			names[#names + 1] = choice.shortName or choice.name
+		end
+	end
+	return names, sharedCount
+end
+
+local function PrintAvailableFonts()
+	local names, sharedCount = BuiltinFontNames()
+	ns.Print(L["Available fonts: %s"]:format(table.concat(names, ", ")))
+	if sharedCount > 0 then
+		ns.Print(L["%d SharedMedia fonts also available (use the gear menu)."]:format(sharedCount))
+	end
+end
+
+function ns.SetFont(query)
+	local choice = ns.FindFont and ns.FindFont(query)
+	if not choice then
+		ns.Print(L["Unknown font %s."]:format(tostring(query)))
+		PrintAvailableFonts()
+		return false
+	end
+	if ns.db then ns.db.font = choice.key end
+	if ns.ApplyFont then ns.ApplyFont(choice.key) end
+	if ns.ui then
+		if ns.ui.frame and ns.ui.frame:IsShown() and ns.ui.Render then ns.ui.Render() end
+		if ns.ui.Paint then ns.ui.Paint() end
+	end
+	ns.Print(L["Font set to %s."]:format(choice.name))
+	return true
+end
+
 -----------------------------------------------------------------------------
 -- Learned ranks, from the system messages the client prints when the hunter
 -- learns a pet ability ("Vous avez appris un nouveau sort : |Hspell:17257|h…")
@@ -397,6 +436,7 @@ local function OnEvent(_, event, arg1, arg2, arg3, arg4)
 		if arg1 == addonName then ns.EnsureDB() end
 	elseif event == "PLAYER_LOGIN" then
 		ns.EnsureDB()
+		if ns.WatchSharedMedia then ns.WatchSharedMedia() end
 		ns.isHunter = IsHunter()
 		if ns.isHunter then
 			if ns.SetupMinimap then pcall(ns.SetupMinimap) end
@@ -456,6 +496,7 @@ local function PrintHelp()
 	ns.Print(L["Commands:"])
 	ns.Print("  " .. L["/atlas: open or close the window"])
 	ns.Print("  " .. L["/atlas theme <name>: switch theme"])
+	ns.Print("  " .. L["/atlas font <name>: switch font"])
 	ns.Print("  " .. L["/atlas minimap: show or hide the minimap button"])
 	ns.Print("  " .. L["/atlas alerts: turn beast alerts on or off"])
 	ns.Print("  " .. L["/atlas help: this list"])
@@ -475,6 +516,13 @@ local function HandleSlash(message)
 			ns.Print(L["Available themes: %s"]:format(table.concat(ns.ThemeNames(), ", ")))
 		else
 			ns.SetTheme(rest)
+		end
+	elseif command == "font" or command == "police" then
+		if rest == "" then
+			ns.Print(L["Current font: %s"]:format(ns.FontDisplayName and ns.FontDisplayName(ns.fontKey) or "Auto"))
+			PrintAvailableFonts()
+		else
+			ns.SetFont(rest)
 		end
 	elseif command == "minimap" then
 		if ns.db then
@@ -518,7 +566,7 @@ function AtlasDeChasse_OnAddonCompartmentEnter(_, menuButton)
 	GameTooltip:SetOwner(menuButton, "ANCHOR_LEFT")
 	GameTooltip:AddLine(L["Hunter's Atlas"])
 	GameTooltip:AddLine(L["Click: open or close Hunter's Atlas"], 1, 1, 1)
-	GameTooltip:AddLine(L["Right-click: themes"], 1, 1, 1)
+	GameTooltip:AddLine(L["Right-click: themes & font"], 1, 1, 1)
 	GameTooltip:Show()
 end
 

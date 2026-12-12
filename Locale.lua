@@ -158,26 +158,38 @@ local FRENCH = {
 	["It knows"] = "Il connaît",
 	["Source: %s"] = "Source : %s",
 
-	--- Themes -----------------------------------------------------------
+	--- Themes and fonts -------------------------------------------------
 	["Twilight"] = "Crépuscule",
 	["Night"] = "Nuit",
 	["Graphite"] = "Graphite",
 	["Parchment"] = "Parchemin",
 	["Theme"] = "Thème",
 	["Themes"] = "Thèmes",
+	["Themes & font"] = "Thèmes et police",
 	["Theme set to %s."] = "Thème : %s.",
 	["Unknown theme %s."] = "Thème inconnu : %s.",
 	["Available themes: %s"] = "Thèmes disponibles : %s",
+	["Font"] = "Police",
+	["Auto"] = "Auto",
+	["Auto (%s)"] = "Auto (%s)",
+	["Game font"] = "Police du jeu",
+	["Font set to %s."] = "Police : %s.",
+	["Unknown font %s."] = "Police inconnue : %s.",
+	["Current font: %s"] = "Police actuelle : %s",
+	["Available fonts: %s"] = "Polices disponibles : %s",
+	["%d SharedMedia fonts also available (use the gear menu)."] =
+		"%d polices SharedMedia aussi disponibles (via le menu engrenage).",
 
 	--- Minimap button, slash command, compartment -----------------------
 	["Minimap button hidden."] = "Bouton de minicarte masqué.",
 	["Minimap button shown."] = "Bouton de minicarte affiché.",
 	["Click: open or close Hunter's Atlas"] = "Clic : ouvrir / fermer l'Atlas de chasse",
-	["Right-click: themes"] = "Clic droit : thèmes",
+	["Right-click: themes & font"] = "Clic droit : thèmes et police",
 	["Drag: move around the minimap"] = "Glisse : déplacer autour de la minicarte",
 	["Commands:"] = "Commandes :",
 	["/atlas: open or close the window"] = "/atlas : ouvrir / fermer la fenêtre",
 	["/atlas theme <name>: switch theme"] = "/atlas theme <nom> : changer de thème",
+	["/atlas font <name>: switch font"] = "/atlas font <nom> : changer de police",
 	["/atlas minimap: show or hide the minimap button"] =
 		"/atlas minimap : afficher / masquer le bouton de minicarte",
 	["/atlas alerts: turn beast alerts on or off"] =
@@ -339,26 +351,38 @@ local GERMAN = {
 	["It knows"] = "Es kennt",
 	["Source: %s"] = "Quelle: %s",
 
-	--- Themes -----------------------------------------------------------
+	--- Themes and fonts -------------------------------------------------
 	["Twilight"] = "Dämmerung",
 	["Night"] = "Nacht",
 	["Graphite"] = "Graphit",
 	["Parchment"] = "Pergament",
 	["Theme"] = "Design",
 	["Themes"] = "Designs",
+	["Themes & font"] = "Designs & Schriftart",
 	["Theme set to %s."] = "Design: %s.",
 	["Unknown theme %s."] = "Unbekanntes Design: %s.",
 	["Available themes: %s"] = "Verfügbare Designs: %s",
+	["Font"] = "Schriftart",
+	["Auto"] = "Auto",
+	["Auto (%s)"] = "Auto (%s)",
+	["Game font"] = "Spielschriftart",
+	["Font set to %s."] = "Schriftart: %s.",
+	["Unknown font %s."] = "Unbekannte Schriftart: %s.",
+	["Current font: %s"] = "Aktuelle Schriftart: %s",
+	["Available fonts: %s"] = "Verfügbare Schriftarten: %s",
+	["%d SharedMedia fonts also available (use the gear menu)."] =
+		"%d SharedMedia-Schriftarten zusätzlich verfügbar (über das Zahnradmenü).",
 
 	--- Minimap button, slash command, compartment -----------------------
 	["Minimap button hidden."] = "Minikartenknopf ausgeblendet.",
 	["Minimap button shown."] = "Minikartenknopf eingeblendet.",
 	["Click: open or close Hunter's Atlas"] = "Klick: Jägeratlas öffnen oder schließen",
-	["Right-click: themes"] = "Rechtsklick: Designs",
+	["Right-click: themes & font"] = "Rechtsklick: Designs & Schriftart",
 	["Drag: move around the minimap"] = "Ziehen: um die Minikarte bewegen",
 	["Commands:"] = "Befehle:",
 	["/atlas: open or close the window"] = "/atlas: Fenster öffnen oder schließen",
 	["/atlas theme <name>: switch theme"] = "/atlas theme <Name>: Design wechseln",
+	["/atlas font <name>: switch font"] = "/atlas font <Name>: Schriftart wechseln",
 	["/atlas minimap: show or hide the minimap button"] =
 		"/atlas minimap: Minikartenknopf ein- oder ausblenden",
 	["/atlas alerts: turn beast alerts on or off"] =
@@ -520,26 +544,38 @@ local SPANISH = {
 	["It knows"] = "Conoce",
 	["Source: %s"] = "Fuente: %s",
 
-	--- Themes -----------------------------------------------------------
+	--- Themes and fonts -------------------------------------------------
 	["Twilight"] = "Crepúsculo",
 	["Night"] = "Noche",
 	["Graphite"] = "Grafito",
 	["Parchment"] = "Pergamino",
 	["Theme"] = "Tema",
 	["Themes"] = "Temas",
+	["Themes & font"] = "Temas y fuente",
 	["Theme set to %s."] = "Tema: %s.",
 	["Unknown theme %s."] = "Tema desconocido: %s.",
 	["Available themes: %s"] = "Temas disponibles: %s",
+	["Font"] = "Fuente",
+	["Auto"] = "Auto",
+	["Auto (%s)"] = "Auto (%s)",
+	["Game font"] = "Fuente del juego",
+	["Font set to %s."] = "Fuente: %s.",
+	["Unknown font %s."] = "Fuente desconocida: %s.",
+	["Current font: %s"] = "Fuente actual: %s",
+	["Available fonts: %s"] = "Fuentes disponibles: %s",
+	["%d SharedMedia fonts also available (use the gear menu)."] =
+		"%d fuentes de SharedMedia también disponibles (desde el menú de engranaje).",
 
 	--- Minimap button, slash command, compartment -----------------------
 	["Minimap button hidden."] = "Botón del minimapa oculto.",
 	["Minimap button shown."] = "Botón del minimapa visible.",
 	["Click: open or close Hunter's Atlas"] = "Clic: abrir o cerrar el Atlas del cazador",
-	["Right-click: themes"] = "Clic derecho: temas",
+	["Right-click: themes & font"] = "Clic derecho: temas y fuente",
 	["Drag: move around the minimap"] = "Arrastra: mover alrededor del minimapa",
 	["Commands:"] = "Comandos:",
 	["/atlas: open or close the window"] = "/atlas: abrir o cerrar la ventana",
 	["/atlas theme <name>: switch theme"] = "/atlas theme <nombre>: cambiar de tema",
+	["/atlas font <name>: switch font"] = "/atlas font <nombre>: cambiar de fuente",
 	["/atlas minimap: show or hide the minimap button"] =
 		"/atlas minimap: mostrar u ocultar el botón del minimapa",
 	["/atlas alerts: turn beast alerts on or off"] =

@@ -57,50 +57,13 @@ local LEGEND_H = 32
 local PILL_H = 16
 
 -----------------------------------------------------------------------------
--- Fonts and media. Inter (SIL OFL, Media\Fonts\Inter-OFL.txt) draws "→", which
--- the game font lacks; if it cannot load, every font falls back to the game's.
+-- Media. Fonts live in Themes.lua so Alerts and Core share the same objects.
 -----------------------------------------------------------------------------
 
 local MEDIA = "Interface\\AddOns\\AtlasDeChasse\\Media\\"
 local DISC = MEDIA .. "disc"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local FACES = {
-	regular = MEDIA .. "Fonts\\Inter-Regular.ttf",
-	semibold = MEDIA .. "Fonts\\Inter-SemiBold.ttf",
-}
-local FONTS = {
-	title = { "AtlasDeChasseFontTitle", "semibold", 17 },
-	name = { "AtlasDeChasseFontName", "semibold", 13 },
-	body = { "AtlasDeChasseFontBody", "regular", 12 },
-	strong = { "AtlasDeChasseFontStrong", "semibold", 12 },
-	small = { "AtlasDeChasseFontSmall", "regular", 11 },
-	label = { "AtlasDeChasseFontLabel", "semibold", 11 },
-}
-
--- Creates the font objects once; true when Inter loaded for all of them.
-local function CreateFonts()
-	if type(CreateFont) ~= "function" then return false end
-	local fallback = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-	local all = true
-	for _, spec in pairs(FONTS) do
-		local name, face, size = spec[1], spec[2], spec[3]
-		local font = _G[name] or CreateFont(name)
-		local ok, loaded = pcall(font.SetFont, font, FACES[face], size, "")
-		if not (ok and loaded ~= false and font:GetFont()) then
-			all = false
-			font:SetFont(fallback, size, "")
-		end
-	end
-	return all
-end
-
--- At load: the theme menu can open from the minimap button before the window.
-ns.fontReady = CreateFonts()
-
--- The font template of a role ("body", "label", ...).
-local function Font(role)
-	return FONTS[role][1]
-end
+local Font = ns.Font
 
 local GROUPS = {
 	{ key = "now", title = "Can learn now", max = 5 },
@@ -170,6 +133,7 @@ local detailBadges, detailSpeed, detailTrait, detailStats, detailDiet
 local detailStatBoxes = {}
 local waypointButton, mapButton
 local themeMenu, themeRowList
+local fontMenu = { pool = {}, count = 0, offset = 0, max = 0, visibleH = 0, contentH = 0 }
 local chipLine
 
 -- Header tabs: the rank planner, the zone the hunter stands in, the hidden
@@ -826,7 +790,7 @@ local function BuildMain()
 	gearButton:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-		GameTooltip:AddLine(L["Themes"])
+		GameTooltip:AddLine(L["Themes & font"])
 		GameTooltip:Show()
 	end)
 	gearButton:SetScript("OnLeave", function()
@@ -1352,9 +1316,17 @@ function UI.Paint()
 			SetTextureColor(painter.object, painter.token, painter.alpha)
 		end
 	end
-	-- The current theme stands out in the theme menu.
+	-- The current theme and font stand out in the gear menu.
 	for _, row in ipairs(themeRowList or {}) do
 		SetTextColor(row.text, row.key == ns.theme and "accent" or "dim")
+	end
+	local activeFont = ns.fontKey or "auto"
+	for index = 1, fontMenu.count do
+		local row = fontMenu.pool[index]
+		if row then SetTextColor(row.text, row.key == activeFont and "accent" or "dim") end
+	end
+	if fontMenu.thumb then
+		SetTextureColor(fontMenu.thumb, "muted", 0.55)
 	end
 	-- The menus can be open without the window (minimap button).
 	if not frame then return end
@@ -2488,49 +2460,201 @@ function UI.OpenMap(entry)
 end
 
 -----------------------------------------------------------------------------
--- Theme menu (gear button, right-click on the minimap button, /atlas theme)
+-- Theme & font menu (gear button, right-click on the minimap button)
 -----------------------------------------------------------------------------
 
-local function BuildThemeMenu()
-	themeMenu = CreateFrame("Frame", "AtlasDeChasseThemeMenu", UIParent)
-	themeMenu:SetFrameStrata("FULLSCREEN_DIALOG")
-	themeMenu:SetSize(180, 18 + #ns.themeList * 20 + 8)
-	local border = PaintedTexture(themeMenu, "BACKGROUND", "line", nil, -8)
-	border:SetAllPoints()
-	local background = PaintedTexture(themeMenu, "BACKGROUND", "panel", nil, -7)
-	background:SetPoint("TOPLEFT", 1, -1)
-	background:SetPoint("BOTTOMRIGHT", -1, 1)
+do
+	local MENU_W = 216
+	local FONT_ROW_H = 20
+	local FONT_VISIBLE_MAX = 10
 
-	local title = PaintedText(themeMenu, "label", "muted")
-	title:SetPoint("TOPLEFT", 10, -8)
-	title:SetText(L["Themes"])
-	themeRowList = {}
-	for index, theme in ipairs(ns.themeList) do
-		local row = CreateFrame("Button", nil, themeMenu)
-		row:SetPoint("TOPLEFT", 4, -(8 + index * 20))
-		row:SetPoint("TOPRIGHT", -4, -(8 + index * 20))
+	local function UpdateFontScroll(offset)
+		local scroll = fontMenu.scroll
+		if not scroll then return end
+		fontMenu.offset = math.max(0, math.min(offset or 0, fontMenu.max))
+		scroll:SetVerticalScroll(fontMenu.offset)
+		local thumb = fontMenu.thumb
+		if not thumb then return end
+		if fontMenu.max <= 0 or fontMenu.contentH <= 0 or fontMenu.visibleH <= 0 then
+			thumb:Hide()
+			return
+		end
+		local thumbH = math.max(20, math.floor(fontMenu.visibleH * (fontMenu.visibleH / fontMenu.contentH) + 0.5))
+		local track = math.max(0, fontMenu.visibleH - thumbH)
+		local top = math.floor(track * (fontMenu.offset / fontMenu.max) + 0.5)
+		thumb:SetHeight(thumbH)
+		thumb:ClearAllPoints()
+		thumb:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -2, -top)
+		thumb:Show()
+	end
+
+	local function OnFontWheel(_, delta)
+		if fontMenu.max <= 0 then return end
+		UpdateFontScroll(fontMenu.offset - delta * (FONT_ROW_H * 2))
+	end
+
+	local function AcquireFontRow(index)
+		local row = fontMenu.pool[index]
+		if row then return row end
+		row = CreateFrame("Button", nil, fontMenu.child)
 		row:SetHeight(18)
-		row.key = theme.key
-		local hover = PaintedTexture(row, "HIGHLIGHT", "alt")
+		local hover = PaintedTexture(row, "HIGHLIGHT", "text", 0.08)
 		hover:SetAllPoints()
 		row.text = row:CreateFontString(nil, "ARTWORK", Font("body"))
 		row.text:SetPoint("LEFT", 8, 0)
-		row.text:SetText(theme.name)
-		row:SetScript("OnClick", function()
-			ns.SetTheme(theme.key)
-			UI.Paint()
+		row.text:SetPoint("RIGHT", -10, 0)
+		row.text:SetJustifyH("LEFT")
+		if row.text.SetWordWrap then row.text:SetWordWrap(false) end
+		row:SetScript("OnClick", function(self)
+			if self.key and ns.SetFont then ns.SetFont(self.key) end
 		end)
-		themeRowList[#themeRowList + 1] = row
+		row:SetScript("OnMouseWheel", OnFontWheel)
+		fontMenu.pool[index] = row
+		return row
 	end
-	themeMenu:Hide()
-end
 
-function UI.OpenThemeMenu(anchor)
-	if not themeMenu then BuildThemeMenu() end
-	themeMenu:ClearAllPoints()
-	themeMenu:SetPoint("TOPRIGHT", anchor or gearButton or UIParent, "BOTTOMRIGHT", 0, -4)
-	themeMenu:Show()
-	UI.Paint()
+	local function RefreshFontMenu()
+		if not (themeMenu and fontMenu.scroll and fontMenu.child) then return end
+		local choices = ns.FontChoices and ns.FontChoices() or {}
+		local y = 0
+		local shownSharedHeader = false
+		local activeY = nil
+		local activeFont = ns.fontKey or "auto"
+		local needsScroll = #choices > FONT_VISIBLE_MAX
+		local rowW = MENU_W - (needsScroll and 14 or 8)
+		local sharedHeader = fontMenu.sharedHeader
+
+		fontMenu.count = 0
+		if sharedHeader then sharedHeader:Hide() end
+
+		for _, choice in ipairs(choices) do
+			if choice.source == "lsm" and not shownSharedHeader and sharedHeader then
+				shownSharedHeader = true
+				y = y + 4
+				sharedHeader:ClearAllPoints()
+				sharedHeader:SetPoint("TOPLEFT", fontMenu.child, "TOPLEFT", 8, -y)
+				sharedHeader:SetPoint("TOPRIGHT", fontMenu.child, "TOPRIGHT", -8, -y)
+				sharedHeader:Show()
+				y = y + 16
+			end
+			fontMenu.count = fontMenu.count + 1
+			local row = AcquireFontRow(fontMenu.count)
+			row.key = choice.key
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", fontMenu.child, "TOPLEFT", 0, -y)
+			row:SetSize(rowW, 18)
+			-- Preview each entry in its own face (also keeps Hangul/CJK SharedMedia
+			-- font names readable even while Inter is active).
+			local ok, loaded = pcall(row.text.SetFont, row.text, choice.regular, 12, "")
+			if not (ok and loaded ~= false) then
+				pcall(row.text.SetFontObject, row.text, Font("body"))
+			end
+			row.text:SetText(choice.name)
+			row:Show()
+			if choice.key == activeFont then activeY = y end
+			y = y + FONT_ROW_H
+		end
+
+		for index = fontMenu.count + 1, #fontMenu.pool do
+			fontMenu.pool[index]:Hide()
+		end
+
+		fontMenu.contentH = math.max(FONT_ROW_H, y)
+		fontMenu.visibleH = math.min(fontMenu.contentH, FONT_VISIBLE_MAX * FONT_ROW_H)
+		fontMenu.max = math.max(0, fontMenu.contentH - fontMenu.visibleH)
+		fontMenu.child:SetSize(rowW, fontMenu.contentH)
+		fontMenu.scroll:SetHeight(fontMenu.visibleH)
+
+		local themesH = 28 + #ns.themeList * 20
+		local fontSectionTop = themesH + 31
+		themeMenu:SetSize(MENU_W, fontSectionTop + fontMenu.visibleH + 8)
+
+		local initialOffset = 0
+		if activeY and fontMenu.max > 0 and activeY >= fontMenu.visibleH then
+			initialOffset = activeY - math.floor(fontMenu.visibleH / 2)
+		end
+		UpdateFontScroll(initialOffset)
+	end
+
+	local function BuildThemeMenu()
+		themeMenu = CreateFrame("Frame", "AtlasDeChasseThemeMenu", UIParent)
+		themeMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+		themeMenu:SetClampedToScreen(true)
+		local themesH = 28 + #ns.themeList * 20
+		themeMenu:SetSize(MENU_W, themesH + 80)
+		local border = PaintedTexture(themeMenu, "BACKGROUND", "line", nil, -8)
+		border:SetAllPoints()
+		local background = PaintedTexture(themeMenu, "BACKGROUND", "panel", nil, -7)
+		background:SetPoint("TOPLEFT", 1, -1)
+		background:SetPoint("BOTTOMRIGHT", -1, 1)
+
+		local title = PaintedText(themeMenu, "label", "muted")
+		title:SetPoint("TOPLEFT", 10, -8)
+		title:SetText(L["Themes"])
+		themeRowList = {}
+		for index, theme in ipairs(ns.themeList) do
+			local row = CreateFrame("Button", nil, themeMenu)
+			row:SetPoint("TOPLEFT", 4, -(8 + index * 20))
+			row:SetPoint("TOPRIGHT", -4, -(8 + index * 20))
+			row:SetHeight(18)
+			row.key = theme.key
+			local hover = PaintedTexture(row, "HIGHLIGHT", "text", 0.08)
+			hover:SetAllPoints()
+			row.text = row:CreateFontString(nil, "ARTWORK", Font("body"))
+			row.text:SetPoint("LEFT", 8, 0)
+			row.text:SetText(theme.name)
+			row:SetScript("OnClick", function()
+				ns.SetTheme(theme.key)
+				UI.Paint()
+			end)
+			themeRowList[#themeRowList + 1] = row
+		end
+
+		local divider = Hairline(themeMenu, 0.7)
+		divider:SetPoint("TOPLEFT", 8, -(themesH + 6))
+		divider:SetPoint("TOPRIGHT", -8, -(themesH + 6))
+		divider:SetHeight(1)
+
+		local fontTitle = PaintedText(themeMenu, "label", "muted")
+		fontTitle:SetPoint("TOPLEFT", 10, -(themesH + 13))
+		fontTitle:SetText(L["Font"])
+
+		local scroll = CreateFrame("ScrollFrame", nil, themeMenu)
+		scroll:SetPoint("TOPLEFT", 4, -(themesH + 31))
+		scroll:SetPoint("TOPRIGHT", -4, -(themesH + 31))
+		scroll:SetHeight(FONT_ROW_H)
+		scroll:SetScript("OnMouseWheel", OnFontWheel)
+		fontMenu.scroll = scroll
+
+		local child = CreateFrame("Frame", nil, scroll)
+		child:SetSize(MENU_W - 8, FONT_ROW_H)
+		child:SetScript("OnMouseWheel", OnFontWheel)
+		scroll:SetScrollChild(child)
+		fontMenu.child = child
+
+		local thumb = themeMenu:CreateTexture(nil, "OVERLAY")
+		thumb:SetWidth(3)
+		thumb:Hide()
+		fontMenu.thumb = thumb
+
+		local sharedHeader = PaintedText(child, "small", "muted")
+		sharedHeader:SetHeight(14)
+		sharedHeader:SetJustifyH("LEFT")
+		sharedHeader:SetText("SharedMedia")
+		sharedHeader:Hide()
+		fontMenu.sharedHeader = sharedHeader
+
+		themeMenu:Hide()
+	end
+
+	function UI.OpenThemeMenu(anchor)
+		if not themeMenu then BuildThemeMenu() end
+		RefreshFontMenu()
+		themeMenu:ClearAllPoints()
+		themeMenu:SetPoint("TOPRIGHT", anchor or gearButton or UIParent, "BOTTOMRIGHT", 0, -4)
+		themeMenu:Show()
+		UI.Paint()
+	end
 end
 
 function UI.CloseThemeMenu()
@@ -2572,7 +2696,7 @@ local function BuildFamilyMenu()
 		row:SetPoint("TOPLEFT", 4 + column * 110, -(4 + line * 18))
 		row:SetSize(106, 18)
 		row.familyId = familyId
-		local hover = PaintedTexture(row, "HIGHLIGHT", "alt")
+		local hover = PaintedTexture(row, "HIGHLIGHT", "text", 0.08)
 		hover:SetAllPoints()
 		row.text = PaintedText(row, "body", "dim")
 		row.text:SetPoint("LEFT", 6, 0)
