@@ -2,11 +2,11 @@
 
 *Version française : [README.fr.md](README.fr.md)*
 
-A hunter pet-training atlas for World of Warcraft: Forever 1.60.1 (`## Interface: 16001`).
+A hunter pet-training atlas for **World of Warcraft: Forever 1.60.1** (`## Interface: 16001`).
 
-The addon recognizes your current pet, works out which ability ranks it can learn now or later, and lists every beast that teaches the chosen rank, with its level, zone and a point on the map.
+Hunter's Atlas reads your active pet, shows which ability ranks it can learn now or later, lists every beast that teaches them with map pins, and lets you compare your pet against any beast in the game.
 
-The addon speaks English, French, German and Spanish: a frFR client gets French (and the name "Atlas de chasse"), a deDE one German ("Jägeratlas"), esES and esMX Spanish ("Atlas del cazador"), and every other client English.
+Available in **English, French** (*Atlas de chasse*), **German** (*Jägeratlas*) and **Spanish** (*Atlas del cazador*), with automatic native font support for **Korean** and **Chinese** clients.
 
 ![The window in the Twilight theme: the pet's ranks on the left, the beasts that teach the chosen rank, and the beast's spot on the zone map](docs/window-twilight.jpg)
 
@@ -16,72 +16,62 @@ The addon speaks English, French, German and Spanish: a frFR client gets French 
 
 *Screenshots from a French client.*
 
-## What it does
+## Features
 
-- **Your pet.** Family, level and known spells are read from the game by family ID and spell ID, so it works whatever the client language.
-- **Three groups of ranks.**
-  - **Can learn now**: ranks your pet can learn at its current level.
-  - **Later**: ranks that need a higher level, with the level required.
-  - **Pet trainer**: ranks sold by the pet trainer, such as Growl, Great Stamina, Natural Armor or the resistances.
-- **Rank strip.** Under the title, every rank of the chosen ability, the rank on show filled. Click a rank to list the beasts that teach that one; the colours say known, next, or too low a pet level. Hover for the pet level, the training points and the effect.
-- **The beasts that teach a rank.** Name, level (red when the beast is above your level), zone and coordinates.
-- **Filters.**
-  - **Tameable at your level**: beasts you can tame right now.
-  - **My faction**: hides the other faction's territories.
-  - **My zone**: only the zone you are in.
-  - **Dungeons**: adds dungeon beasts.
-- **Show on map.** Opens the world map on the beast's zone with a point at its location. Hover it for the name and coordinates; right-click it to remove it. In combat the game does not let addons open the map: press M and it opens on the right zone.
-- **Arrow + pin.** Sets a waypoint with TomTom when it is installed, otherwise with the game's own waypoint.
-- **Learned ranks.** The "You have learned…" message is recorded per character. The addon then tells you to teach the rank from Beast Training instead of sending you off to tame a beast.
-- **Here tab.** Everything the zone you stand in can teach your pet, in order: tame now, when you have the level, already learned. Click a card to open its rank and beast.
-- **Beast tooltip.** Hovering a beast that teaches a rank adds one line per rank: tame it, pet level needed, too high for you, or already known.
-- **Beast alert.** Targeting or hovering a beast that teaches a rank your pet can take now shows a small banner for 5 seconds, once per beast and per session, never in combat. Click it to open the atlas on that rank. `/atlas alerts` turns it off.
-- **Sources shown.** Each beast carries where its information comes from: Verified (confirmed by taming), Seen in game, or the site it comes from. The Here tab shows the date of the data and the addon version.
-- **Learns as you play.** When you target or closely hover a beast that teaches a rank, the addon remembers its name in your language and where you saw it. The position is then shown with the note "Position you saw". When you tame a beast, it notes the ranks the new pet arrives with.
-- **Four themes**: Twilight (default), Night, Graphite, Parchment.
-- A minimap button (draggable) and an entry in the addon compartment.
+### Four tabs
 
-With no pet out, the window lets you pick a family to browse its ranks. On a character that is not a hunter, the addon does nothing.
+- **Abilities**: reads your pet's family, level and known spells by ID (works on any client language). Ranks are grouped into **Can learn now**, **Later** and **Pet trainer**, with a clickable rank strip, filters (*Tameable at your level*, *My faction*, *My zone*, *Dungeons*), 3D beast portraits, attack speed, family stats and diet. No pet out? Pick any family to browse.
+- **Here**: everything your current zone can teach your pet — tame now, later, or already learned — with one-click jump to the rank and beast.
+- **Hidden pets**: Forever-exclusive beasts unlocked through hidden steps, with locations and required items.
+- **My pet**: duel your current pet against any beast (search by name or zone, even above your level; filter by *Faster*, *Same family*, *At my level*). Compares attack speed, estimated DPS, health and armor side by side.
+
+### Map, tooltips & alerts
+
+- **Show on map & waypoints**: opens the world map on the beast with a removable pin (right-click to clear), or sets a TomTom / native waypoint via **Arrow + pin**.
+- **Beast tooltips & alerts**: hovering a teaching beast adds its verdict to the tooltip. Targeting or hovering a beast with a rank you can learn now shows a brief clickable banner out of combat (`/atlas alerts` to toggle).
+- **Learns as you play**: remembers learned ranks per character (pointing you to Beast Training instead of taming again), records localized names and coordinates of beasts you meet, tracks newly tamed ranks, and logs when you last saw a rare alive or dead.
+
+### Themes & fonts
+
+- **4 themes**: Twilight (default), Night, Graphite, Parchment.
+- **Font selector & LibSharedMedia-3.0**: switch fonts live (no `/reload`) from the gear menu or `/atlas font`. Uses [Inter](https://github.com/rsms/inter) (SIL OFL 1.1) on Latin/Cyrillic clients, automatically switches to the native game font on Korean (`koKR`) and Chinese (`zhCN`/`zhTW`) clients, and detects any fonts registered in `LibSharedMedia-3.0`.
+- Draggable minimap button and addon compartment entry. Does nothing on non-hunter characters.
 
 ## Installation
 
-1. Download the addon. If you use GitHub's **Code → Download ZIP**, the folder inside is named `AtlasDeChasse-main`: rename it to `AtlasDeChasse`.
-2. Copy the `AtlasDeChasse` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
-3. Quit the game completely and start it again: `/reload` does not load a new addon folder.
+- **CurseForge**: search for **Hunter's Atlas** in the CurseForge app.
+- **Manual (GitHub)**: download the ZIP (**Code → Download ZIP**), rename `AtlasDeChasse-main` to `AtlasDeChasse`, copy it into `World of Warcraft\_forever_\Interface\AddOns\`, then restart the game completely.
 
 ## Commands
 
 | Command | Effect |
 | --- | --- |
-| `/atlas` (or `/adc`) | opens or closes the window |
-| `/atlas theme <name>` | changes the theme: `twilight`, `night`, `graphite`, `parchment` |
-| `/atlas minimap` | shows or hides the minimap button |
-| `/atlas alerts` | turns the beast alerts on or off |
-| `/atlas help` | lists the commands |
+| `/atlas` (or `/adc`) | Open or close the window |
+| `/atlas theme <name>` | Switch theme (`twilight`, `night`, `graphite`, `parchment`) |
+| `/atlas font <name>` | Switch font (`auto`, `inter`, `game`, native or SharedMedia fonts) |
+| `/atlas minimap` | Show or hide the minimap button |
+| `/atlas alerts` | Toggle beast alerts on or off |
+| `/atlas help` | List available commands |
 
-Left-click the minimap button to open the window. Right-click it for the theme menu.
+Minimap button: **left-click** opens the window, **right-click** opens the themes & font menu.
 
-## Data
+## Data & credits
 
-The addon needs no other addon in game. TomTom is used when it is installed, otherwise the game's own map waypoint.
+Standalone addon — no required dependencies (integrates automatically with **TomTom** and **LibSharedMedia-3.0** when installed).
 
-`Data/Data.lua` holds 33 abilities, 156 ranks (each with its spell ID), 472 teaching beasts, their locations and the faction of each zone. It is generated by a build tool that is not published here, and must not be edited by hand.
+`Data/Data.lua` is generated automatically (do not edit by hand) and currently covers **33 abilities**, **156 ranks** (with spell IDs), **494 teaching beasts**, **625 map spots**, **19 families** and **49 zones**, compiled from:
 
-Sources, in order of priority:
+- **[Petopia Forever](https://www.wow-petopia.com/forever/abilities.php)** — taught ranks, pet levels, training points and attack speeds
+- **HunterPetJournal 1.5.0** — spell IDs, families, icons and coordinates
+- **[Wowhead Forever](https://www.wowhead.com/forever)** — additional spawn points, ranks and the [hunter-pets catalogue](https://www.wowhead.com/forever/hunter-pets)
+- **[Beastmaster Forever](https://beastmaster.io/forever/)** — Forever beasts, spawn spots, portraits and attack speeds
+- **[warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Zones_by_level_(original))** — zone factions
+- **Polestar** — localized beast names (`frFR`, `deDE`, `esES`, `esMX`)
+- **In-game sightings** — gaps filled by taming and exploration (each beast shows its source badge)
 
-- **[Petopia Forever](https://www.wow-petopia.com/forever/abilities.php)**: which beasts teach which rank, pet levels, training point cost.
-- **HunterPetJournal 1.5.0** (addon): beast coordinates, the spell ID of each rank, families and icons.
-- **[Wowhead Forever](https://www.wowhead.com/forever)**: locations of the beasts the two sources above do not place, a check of the ranks taught, and the [hunter-pets catalogue](https://www.wowhead.com/forever/hunter-pets) it shares (beasts, levels, ranks, spawn points) for the zones HunterPetJournal does not carry.
-- **[warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Zones_by_level_(original))**: Alliance, Horde or contested territory of each zone.
-- **Polestar** (`Polestar_frFR`): French beast names.
-- **In-game observations by the maintainer**: positions of beasts no source places, and ranks confirmed by taming. They fill gaps and never replace a source; a disagreement is reviewed by hand.
-
-Game names and texts belong to Blizzard Entertainment.
-
-The window uses the [Inter](https://github.com/rsms/inter) font, under the SIL Open Font License 1.1 (`Media/Fonts/Inter-OFL.txt`).
+Game names and texts belong to Blizzard Entertainment. Bundled font: [Inter](https://github.com/rsms/inter) (`Media/Fonts/Inter-OFL.txt`).
 
 ## Known limits
 
-- 10 beasts have no location yet: Forever-only NPCs that no source places (Forest Stalker, Mud Crawler, Noxious Reaver and Shredder, Vilebranch Wolf, Murderous Bonepaw, Rabid Shrike Bat, Rabid Snickerfang, Scorpok Snapper and Lasher). Learning as you play fills them in over time.
-- Pet loyalty and training points are not available on this client, so the addon does not show them.
-- A position noted in game is your own position when you target the beast, within about 28 yards.
+- A handful of Forever-only open-world beasts still lack published coordinates; targeting them in game fills them in automatically (recorded from your position, within ~28 yards).
+- Pet loyalty and training points are not exposed by this client, so the addon does not display them.
